@@ -91,3 +91,13 @@ summary { padding: .6rem 0; cursor: pointer; font-weight: 600; }
 .mic[aria-pressed='true'] { background: var(--alarm); border-color: var(--alarm); color: var(--paper); }
 .gap:disabled { opacity: 1; border-color: #8a6f20; }
 .gap.taken { background: var(--ink); color: var(--paper); border-style: solid; border-color: var(--ink); }
+
+.scoring { gap: .7rem; padding: 1rem; }
+.score { display: flex; align-items: center; gap: .5rem; }
+.score span { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.score small { display: block; font-weight: 400; font-size: .92rem; }
+.score button { min-width: 4.2rem; background: transparent; color: var(--ink); }
+.score button[aria-pressed='true'] { background: var(--ink); color: var(--paper); }
+.score button:disabled { opacity: 1; border-color: transparent; }
+.score button:disabled[aria-pressed='false'] { opacity: .5; }
+.name svg { display: block; }

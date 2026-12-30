@@ -37,7 +37,7 @@ export class Table {
       this.draft = { title: '', artist: '' };
       this.micProblem = '';
     }
-    if (view.round !== this.view?.round || view.phase !== 'guess') this.stopListening();
+    if (view.round !== this.view?.round || view.phase !== 'name') this.stopListening();
     this.view = view;
     this.you = you;
     this.deadline = view.remaining === null ? null : Date.now() + view.remaining;
@@ -57,7 +57,8 @@ export class Table {
     const { isHost, send } = this.options;
     const guessing = v.phase === 'guess' && v.ready;
     const mayPlace = guessing && this.you !== null && !(this.you in v.claims) && (v.open || this.myTurn);
-    const mayGoOn = v.phase === 'reveal' && (isHost || this.myTurn || !!v.tied?.includes(this.you ?? ''));
+    const referee = isHost || this.myTurn;
+    const mayGoOn = v.phase === 'reveal' && (referee || !!v.tied?.includes(this.you ?? ''));
     render(html`
       <h1 class="logo small">Popster</h1>
       <ul class="players" aria-label="Scores">${v.players.map((p) => html`
@@ -67,9 +68,11 @@ export class Table {
       </ul>
       <div class="status" role="status">${this.headline()}</div>
       ${guessing ? this.timer() : nothing}
-      ${mayGoOn ? html`<button id="next" @click=${() => send({ t: 'next', round: v.round })}>
-        ${v.tied ? (v.result?.years.length ? 'Next tie-break song' : 'Start the tie-break') : 'Next song'}</button>` : nothing}
-      ${guessing && this.myTurn ? this.nameForm() : nothing}
+      ${v.phase === 'name' ? this.naming(referee) : nothing}
+      ${v.phase === 'reveal' && v.result?.title ? this.scoring(referee) : nothing}
+      ${mayGoOn ? html`<button id="next" ?disabled=${!v.upNext} @click=${() => send({ t: 'next', round: v.round })}>
+        ${v.upNext ? { song: 'Next song', tiebreak: v.tied ? 'Next tie-break song' : 'Start the tie-break', result: 'See who won' }[v.upNext]
+          : 'Score title and artist first'}</button>` : nothing}
       ${v.phase === 'tiebreak' ? this.yearForm() : nothing}
       ${v.timeline.length ? this.timeline(mayPlace) : nothing}
       ${mayPlace && !v.open ? html`<div class="confirm">
@@ -103,6 +106,9 @@ export class Table {
       return this.myTurn ? html`<h2>Your turn</h2><p>When did this song come out?</p>${last}`
         : html`<h2>${this.nameOf(v.turnId)} is listening</h2><p>Where would you put it?</p>${last}`;
     }
+    if (v.phase === 'name') return this.myTurn
+      ? html`<h2>Now name it</h2><p>${v.checkNames ? 'Title and artist, ½ point each.' : 'Say the title and artist out loud, ½ point each.'}</p>${last}`
+      : html`<h2>${this.nameOf(v.turnId)} is naming the song</h2><p>Don’t give it away.</p>${last}`;
     if (v.phase === 'tiebreak') return html`<h2>Tie-break</h2>
       <p>${this.list(v.tied ?? [])}: which year is it? Closest wins.</p>`;
     if (v.phase === 'over') return html`<h2>${this.winnerLine()}</h2>${this.answer()}`;
@@ -112,7 +118,7 @@ export class Table {
       : right.length ? `${this.list(right)} got it right`
       : v.result?.placements.length === 1 ? `${this.who(v.result.placements[0].playerId)} missed` : 'Nobody got it';
     return html`<h2 class=${right.length ? 'right' : 'wrong'}>${title}</h2>${this.answer()}
-      ${v.tied && !v.result?.years.length ? html`<p class="note">${this.list(v.tied)} share the lead.</p>` : last}`;
+      ${last}`;
   }
 
   private winnerLine() {
@@ -124,10 +130,7 @@ export class Table {
   private answer() {
     const r = this.view.result;
     if (!r) return nothing;
-    const named = (n: Named | null, what: string) => n ? html`
-      <li class=${n.correct ? 'right' : 'wrong'}>${what} “${n.guess}”: ${n.correct ? 'right, +½' : 'no'}</li>` : nothing;
     return html`<p class="answer"><b>${r.song.year}</b> ${r.song.title}, ${r.song.artist}</p>
-      ${r.title || r.artist ? html`<ul class="details">${named(r.title, 'Title')}${named(r.artist, 'Artist')}</ul>` : nothing}
       ${r.years.length ? html`<ul class="details">${r.years.map((y) =>
         html`<li>${this.who(y.playerId)}: ${y.year}, ${y.year === r.song.year ? 'exact' : `${Math.abs(y.year - r.song.year)} off`}</li>`)}</ul>` : nothing}`;
   }
@@ -137,11 +140,32 @@ export class Table {
     const left = Math.max(0, this.deadline - Date.now());
     const { allIn, open } = this.view;
     return html`<div class="timer ${left < 5500 ? 'soon' : ''}">
-      <b>${Math.ceil(left / 1000)}</b><span>${open ? 'until the answer' : 'until all-in'}</span>
+      <b>${Math.ceil(left / 1000)}</b><span>${open ? 'left to take a spot' : 'until all-in'}</span>
       <i style="transform: scaleX(${Math.min(1, left / (allIn * 1000))})"></i></div>`;
   }
 
   // ---------- Title and artist ----------
+
+  private naming(referee: boolean) {
+    const reveal = () => this.options.send({ t: 'reveal', round: this.view.round });
+    if (this.view.checkNames && this.myTurn) return this.nameForm(reveal);
+    return referee ? html`<button id="reveal" @click=${reveal}>Show the answer</button>` : nothing;
+  }
+
+  /** Yes or no for title and artist. Everyone sees it, the player on turn or the host sets it. */
+  private scoring(referee: boolean) {
+    const { result, round } = this.view;
+    const row = (what: Field, label: string, n: Named | null) => {
+      if (!n) return nothing;
+      const button = (correct: boolean) => html`<button type="button" ?disabled=${!referee}
+        aria-pressed=${n.correct === correct} aria-label="${label} right: ${correct ? 'yes' : 'no'}"
+        @click=${() => this.options.send({ t: 'judge', round, what, correct })}>${correct ? 'Yes' : 'No'}</button>`;
+      return html`<div class="score" id="score-${what}">
+        <span>${label} right?${n.guess === null ? nothing : html`<small>${n.guess ? `“${n.guess}”` : 'No answer'}</small>`}</span>
+        ${button(true)}${button(false)}</div>`;
+    };
+    return html`<div class="panel scoring">${row('artist', 'Artist', result!.artist)}${row('title', 'Title', result!.title)}</div>`;
+  }
 
   private setName(field: Field, text: string) {
     this.draft[field] = text;
@@ -166,10 +190,10 @@ export class Table {
     this.draw();
   }
 
-  private nameForm() {
+  private nameForm(reveal: () => void) {
     const input = (field: Field, label: string) => html`
       <div class="name">
-        <label>${label} <input id=${field} maxlength="100" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"
+        <label>${label} <input id=${field} maxlength="100" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go"
           .value=${this.draft[field]}
           @input=${(e: Event) => {
             if (this.listening) this.stopListening();
@@ -182,13 +206,13 @@ export class Table {
       </div>`;
     return html`<form class="panel names" @submit=${(e: Event) => {
       e.preventDefault();
-      (document.activeElement as HTMLElement | null)?.blur();
+      this.stopListening();
+      reveal();
     }}>
-      <p>Know it? ½ point each.</p>
-      ${input('title', 'Title')}${input('artist', 'Artist')}
+      ${input('artist', 'Artist')}${input('title', 'Title')}
       ${this.listening ? html`<p class="hint" role="status">Listening…</p>` : nothing}
       ${this.micProblem ? html`<p class="hint wrong" role="alert">${this.micProblem}</p>` : nothing}
-      <button hidden></button>
+      <button id="reveal">Show the answer</button>
     </form>`;
   }
 
@@ -224,8 +248,8 @@ export class Table {
     const owner = (i: number) => Object.keys(v.claims).find((id) => v.claims[id] === i);
     const tap = (i: number) => { if (v.open) this.place(i); else { this.selected = i; this.draw(); } };
     const gap = (i: number) => {
-      if (v.phase !== 'guess' || !v.ready || !(mayPlace || v.open)) return nothing;
       const taken = owner(i);
+      if (v.phase === 'name' ? !taken : v.phase !== 'guess' || !v.ready || !(mayPlace || v.open)) return nothing;
       return html`<li><button class="gap ${taken ? 'taken' : ''}" data-index=${i} ?disabled=${!!taken || !mayPlace}
         aria-pressed=${!v.open && this.selected === i} @click=${() => tap(i)}>
         ${label(i)}${taken ? html`: <b>${this.who(taken)}</b>` : nothing}</button></li>`;

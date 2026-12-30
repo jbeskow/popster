@@ -5,8 +5,10 @@ songs from Spotify and runs the game. Players take turns placing the song on a
 shared timeline.
 
 - **Right spot:** 1 point, and the song joins the timeline.
-- **Title and artist:** ½ point each for the player whose turn it is, typed or
-  spoken. Small spelling mistakes are fine. Counts even if the spot was wrong.
+- **Title and artist:** after placing, the player whose turn it is names the song
+  out loud, sees the answer, and scores each with yes or no. ½ point each, even if
+  the spot was wrong. Optionally they type or speak it into the phone, which fills
+  in the scores for them.
 - **All-in (optional):** if the player hasn't placed the song in time, everyone
   gets as long again to take a spot. One each, first come, first served.
 - **Winning:** the round is always finished first. If the leaders are level, they

@@ -8,6 +8,8 @@ export type ToHost =
   | { t: 'hello'; token: string; name: string }
   | { t: 'place'; round: number; index: number }
   | { t: 'name'; round: number; title: string; artist: string }
+  | { t: 'reveal'; round: number }
+  | { t: 'judge'; round: number; what: 'title' | 'artist'; correct: boolean }
   | { t: 'year'; round: number; year: number }
   | { t: 'mic'; on: boolean }
   | { t: 'next'; round: number }

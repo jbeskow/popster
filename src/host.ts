@@ -4,7 +4,7 @@ import { SongNotFound, type MusicProvider } from './music';
 import { HostNet, type ToHost } from './net';
 import { songs } from './songs';
 
-const SAVE_KEY = 'popster.host.2';
+const SAVE_KEY = 'popster.host.3';
 
 interface Saved {
   code: string;
@@ -18,8 +18,8 @@ interface Saved {
 export const savedRoom = (): Saved | null => JSON.parse(sessionStorage.getItem(SAVE_KEY) ?? 'null');
 export const forgetRoom = (): void => sessionStorage.removeItem(SAVE_KEY);
 
-export function newRoom(code: string, target: number, allIn: number, hostName: string, demo: boolean): Saved {
-  const game = rules.createGame(target, allIn);
+export function newRoom(code: string, target: number, allIn: number, checkNames: boolean, hostName: string, demo: boolean): Saved {
+  const game = rules.createGame(target, allIn, checkNames);
   if (hostName) game.players.push({ id: 'p1', name: hostName, score: 0, online: true });
   return { code, game, ids: {}, hostId: hostName ? 'p1' : null, demo };
 }
@@ -81,6 +81,15 @@ export class Host {
     else if (msg.t === 'mic') { if (this.view.turnId === playerId) this.mic(msg.on === true); }
     else if (msg.t === 'next') {
       if (this.view.turnId === playerId || game.tied?.includes(playerId)) this.next(msg.round);
+    } else if (this.view.turnId === playerId) this.referee(msg);
+  }
+
+  /** Showing the answer and scoring it: for the player on turn, or the host. */
+  referee(msg: ToHost) {
+    const { game } = this.room;
+    if (msg.t === 'reveal') { if (rules.reveal(game, msg.round)) this.changed(); }
+    else if (msg.t === 'judge' && (msg.what === 'title' || msg.what === 'artist')) {
+      if (rules.judge(game, msg.round, msg.what, msg.correct === true)) this.changed();
     }
   }
 
@@ -92,15 +101,13 @@ export class Host {
   next(round: number) {
     const { game } = this.room;
     if (game.phase !== 'reveal' || game.round !== round) return;
-    rules.next(game);
-    this.newSong();
+    if (rules.next(game)) this.newSong();
   }
 
   /** For when the player whose turn it is has wandered off. */
   skipTurn() {
     this.music.unlock();
-    rules.next(this.room.game);
-    this.newSong();
+    if (rules.next(this.room.game)) this.newSong();
   }
 
   replay() { this.music.unlock(); void this.playCurrent(); }

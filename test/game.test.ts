@@ -6,8 +6,8 @@ import { pickTrack } from '../src/spotify';
 
 const song = (year: number) => ({ title: `Song ${year}`, artist: 'Someone', year });
 /** Three players, 1970 and 1990 on the table, 1980 playing. Gap 1 is right. */
-function game(target = 5, allIn = 0) {
-  const s = g.createGame(target, allIn);
+function game(target = 5, allIn = 0, checkNames = false) {
+  const s = g.createGame(target, allIn, checkNames);
   s.players = ['a', 'b', 'c'].map((id) => ({ id, name: id, score: 0, online: true }));
   s.timeline = [song(1970), song(1990)];
   s.deck = [2020, 2015, 2010, 2005, 2000].map(song);
@@ -18,11 +18,14 @@ function game(target = 5, allIn = 0) {
   return s;
 }
 const scores = (s: g.Game) => s.players.map((p) => p.score);
-/** Plays the current turn, rightly or wrongly. */
-function turn(s: g.Game, correct: boolean) {
+/** Plays the current turn up to the point where the next song can start. */
+function turn(s: g.Game, correct: boolean, title = false, artist = false) {
   g.setReady(s, 0);
   const i = [...Array(s.timeline.length + 1).keys()].find((i) => g.fits(s.timeline, s.current!.year, i) === correct)!;
   expect(g.place(s, s.players[s.turn].id, s.round, i)).toBe(true);
+  expect(g.reveal(s, s.round)).toBe(true);
+  g.judge(s, s.round, 'title', title);
+  g.judge(s, s.round, 'artist', artist);
 }
 
 test('gaps, including ties with a neighbouring year', () => {
@@ -60,17 +63,19 @@ test('next skips offline players', () => {
 test('the round is finished before anyone wins', () => {
   const s = game(1);
   turn(s, true);
-  expect(s.phase).toBe('reveal');
+  expect(g.publicView(s, 0).upNext).toBe('song');
   expect(g.publicView(s, 0).lastRound).toBe(true);
   g.next(s); turn(s, false);
   g.next(s); turn(s, false);
+  expect(g.publicView(s, 0).upNext).toBe('result');
+  g.next(s);
   expect(s.phase).toBe('over');
   expect(s.winners).toEqual(['a']);
 });
 test('the round also ends if the last player is offline or skipped', () => {
   const s = game(1);
   s.players[2].online = false;
-  turn(s, true); g.next(s); turn(s, false);
+  turn(s, true); g.next(s); turn(s, false); g.next(s);
   expect(s.phase).toBe('over');
   const k = game(1);
   turn(k, true); g.next(k); turn(k, false); g.next(k); g.next(k);
@@ -80,9 +85,9 @@ test('the round also ends if the last player is offline or skipped', () => {
 test('a tie is settled by year, repeatedly if needed', () => {
   const s = game(1);
   turn(s, true); g.next(s); turn(s, false); g.next(s); turn(s, true);
-  expect(s.phase).toBe('reveal');
-  expect(s.tied).toEqual(['a', 'c']);
+  expect(g.publicView(s, 0).upNext).toBe('tiebreak');
   g.next(s);
+  expect(s.tied).toEqual(['a', 'c']);
   expect(s.phase).toBe('tiebreak');
   g.setReady(s, 0);
   const y = s.current!.year;
@@ -105,13 +110,42 @@ test('no songs left: the leaders win', () => {
   expect(s.winners).toEqual(['a']);
 });
 
-test('title and artist give half a point each, only to the player on turn', () => {
+test('naming comes after placing, and must be scored before the next song', () => {
   const s = game();
-  g.name(s, 'b', 1, 'Song 1980', 'Someone');
-  g.name(s, 'a', 1, 'song 1980', 'Nobody');
-  turn(s, false);
+  g.place(s, 'a', 1, 0);
+  expect(s.phase).toBe('name');
+  expect(s.result).toBe(null);
+  expect(g.next(s)).toBe(false);
+  g.reveal(s, 1);
+  expect(g.next(s)).toBe(false);
+  g.judge(s, 1, 'title', true);
+  expect(g.next(s)).toBe(false);
+  g.judge(s, 1, 'artist', true);
+  expect(scores(s)).toEqual([1, 0, 0]);
+  g.judge(s, 1, 'artist', false); // changed their mind
+  g.judge(s, 1, 'artist', false);
   expect(scores(s)).toEqual([0.5, 0, 0]);
-  expect(s.result?.artist?.correct).toBe(false);
+  expect(g.next(s)).toBe(true);
+  expect(g.judge(s, 1, 'title', false)).toBe(false);
+});
+test('half points can win the game', () => {
+  const s = game(2);
+  s.players = s.players.slice(0, 2);
+  turn(s, true, true, true); g.next(s); turn(s, true); g.next(s);
+  expect(s.winners).toEqual(['a']);
+});
+test('with name checking, scores are filled in but can be corrected', () => {
+  const s = game(5, 0, true);
+  g.name(s, 'a', 1, 'Song 1980', 'Someone');
+  expect(s.names.title).toBe(''); // too early
+  g.place(s, 'a', 1, 0);
+  g.name(s, 'b', 1, 'x', 'x'); // not their turn
+  g.name(s, 'a', 1, 'song 1980', 'Nobody');
+  g.reveal(s, 1);
+  expect(scores(s)).toEqual([0.5, 0, 0]);
+  expect(s.result?.artist).toEqual({ guess: 'Nobody', correct: false });
+  g.judge(s, 1, 'artist', true);
+  expect(scores(s)).toEqual([1, 0, 0]);
 });
 test('names are matched forgivingly', () => {
   const yes: [string, string][] = [
@@ -138,7 +172,8 @@ test('all-in opens after the timer, and each spot goes to one player', () => {
   expect(g.place(s, 'a', 1, 0)).toBe(true);
   expect(s.phase).toBe('guess');
   g.expire(s, 40_000);
-  expect(s.phase).toBe('reveal');
+  expect(s.phase).toBe('name');
+  g.reveal(s, 1);
   expect(scores(s)).toEqual([0, 1, 0]);
   expect(s.timeline).toHaveLength(3);
 });
@@ -149,12 +184,14 @@ test('all-in ends early when everyone online has a spot', () => {
   g.place(s, 'b', 1, 1);
   s.players[2].online = false;
   g.settle(s);
-  expect(s.phase).toBe('reveal');
+  expect(s.phase).toBe('name');
 });
 
 test('the view for guests never leaks the current song', () => {
-  const s = game();
+  const s = game(5, 0, true);
+  g.place(s, 'a', 1, 1);
   g.name(s, 'a', 1, 'my secret guess', '');
+  expect(s.names.title).toBe('my secret guess');
   expect(JSON.stringify(g.publicView(s, 0))).not.toMatch(/1980|secret/);
 });
 test('song list is well formed', () => {

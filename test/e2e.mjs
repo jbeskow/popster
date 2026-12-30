@@ -78,13 +78,13 @@ async function fakeSpotify(page) {
 const host = await device('host');
 let currentSong = '';
 await fakeSpotify(host);
-const saved = () => host.evaluate(() => JSON.parse(sessionStorage.getItem('popster.host.2')));
+const saved = () => host.evaluate(() => JSON.parse(sessionStorage.getItem('popster.host.3')));
 // The fake search answers with whatever the host is looking for.
 await host.exposeFunction('__song', (s) => { currentSong = s; });
 await host.addInitScript(() => {
   const set = Storage.prototype.setItem;
   Storage.prototype.setItem = function (k, v) {
-    if (k === 'popster.host.2') { const c = JSON.parse(v).game.current; if (c) window.__song(JSON.stringify(c)); }
+    if (k === 'popster.host.3') { const c = JSON.parse(v).game.current; if (c) window.__song(JSON.stringify(c)); }
     return set.call(this, k, v);
   };
   const parse = window.fetch;
@@ -100,11 +100,12 @@ await host.addInitScript(() => {
   };
 });
 
-const openRoom = async (target, allIn) => {
+const openRoom = async (target, allIn, check) => {
   await host.fill('[name=name]', 'Hedda');
   await host.fill('[name=target]', String(target));
   await host.setChecked('[name=allin]', allIn > 0);
   if (allIn) await host.fill('[name=seconds]', String(allIn));
+  await host.setChecked('[name=check]', check);
   if (allIn) await shot(host, '2-setup');
   await host.click('#create button:not(.link)');
   await host.waitForSelector('.invite');
@@ -126,7 +127,7 @@ await shot(host, '1-home');
 await host.click('#host');
 await host.fill('[name=client]', 'client123');
 await host.click('#login button');
-const code = await openRoom(1, 0);
+const code = await openRoom(1, 0, true);
 const guests = [await device('Gustaf'), await device('Eve')];
 await enter(guests[0], code, 'Gustaf');
 await enter(guests[1], code, '<b>Eve</b>');
@@ -135,7 +136,7 @@ console.log('login, room, two guests');
 
 const pages = { p1: host, p2: guests[0], p3: guests[1] };
 const playing = async () => {
-  await host.waitForFunction(() => JSON.parse(sessionStorage.getItem('popster.host.2')).game.ready);
+  await host.waitForFunction(() => JSON.parse(sessionStorage.getItem('popster.host.3')).game.ready);
   const { game } = await saved();
   const { timeline: t, current: { year } } = game;
   const gaps = [...t.keys(), t.length];
@@ -143,7 +144,7 @@ const playing = async () => {
   for (const p of Object.values(pages)) assert.ok(!(await p.textContent('#app')).includes(game.current.title), 'song leaked');
   return { game, page: pages[game.players[game.turn].id], right: gaps.find(fits), wrong: gaps.find((i) => !fits(i)) };
 };
-const phase = (want) => host.waitForFunction((w) => JSON.parse(sessionStorage.getItem('popster.host.2')).game.phase === w, want);
+const phase = (want) => host.waitForFunction((w) => JSON.parse(sessionStorage.getItem('popster.host.3')).game.phase === w, want);
 const pick = async (page, i) => { await page.click(`.gap[data-index="${i}"]`); await page.click('#place'); };
 
 // ---- One round to 1 point: the first player gets there, but the round goes on ----
@@ -151,6 +152,7 @@ await host.click('#start');
 let t = await playing();
 assert.equal(t.page, host);
 await pick(host, t.right);
+await host.click('#reveal');
 await phase('reveal');
 await guests[1].waitForFunction(() => /Last round/.test(document.querySelector('.status').textContent));
 assert.equal(searches, 2, 'missing song was replaced');
@@ -160,6 +162,8 @@ console.log('target reached, round continues');
 await host.click('#next');
 t = await playing();
 assert.equal(t.page, guests[0]);
+assert.equal(await guests[0].locator('#title').count(), 0, 'placing comes first');
+await pick(guests[0], t.wrong);
 await guests[0].evaluate((x) => { window.heard = x; }, 'something else entirely');
 await guests[0].click('.name:has(#title) .mic');
 await guests[0].waitForFunction(() => document.querySelector('#title').value === 'something else entirely');
@@ -174,10 +178,10 @@ await everyoneIn();
 await guests[0].keyboard.type(' Special', { delay: 20 });
 assert.equal(await guests[0].inputValue('#artist'), 'Nobody Special');
 await shot(guests[0], '3-turn');
-await pick(guests[0], t.wrong);
+await guests[0].click('#reveal');
 await phase('reveal');
 assert.deepEqual((await saved()).game.players.map((p) => p.score), [1, 0.5, 0]);
-await guests[0].waitForSelector('.details');
+await guests[0].waitForSelector('.scoring');
 await shot(guests[0], '4-reveal');
 console.log('speech with correction, half point, typing survives a rejoin');
 
@@ -189,8 +193,8 @@ await host.click('#next');
 t = await playing();
 assert.equal(t.page, guests[1]);
 await pick(guests[1], t.right);
-await phase('reveal');
-await guests[0].waitForFunction(() => /share the lead/.test(document.querySelector('.status').textContent));
+await guests[1].click('#reveal');
+await host.waitForFunction(() => /tie-break/.test(document.querySelector('#next')?.textContent));
 console.log('host resumed; tie');
 
 // ---- Tie-break, twice ----
@@ -216,7 +220,7 @@ console.log('tie-break settled by year');
 // ---- All-in ----
 await host.click('#close');
 await host.click('#host');
-const code2 = await openRoom(5, 5);
+const code2 = await openRoom(5, 5, false);
 await enter(guests[0], code2, 'Gustaf');
 await enter(guests[1], code2, 'Eve');
 await everyoneIn();
@@ -228,12 +232,24 @@ await guests[0].click(`.gap[data-index="${t.right}"]`);
 await guests[1].waitForSelector(`.gap.taken[data-index="${t.right}"]:disabled`);
 await shot(guests[1], '7-allin');
 await host.click('.gap:not(:disabled)'); // Two gaps, both taken: revealed at once.
-await phase('reveal');
-assert.equal((await saved()).game.players[1].score, 1);
+await phase('name');
+await guests[1].waitForFunction(() => /naming the song/.test(document.querySelector('.status').textContent));
+for (const p of Object.values(pages)) assert.ok(!(await p.textContent('#app')).includes(t.game.current.title), 'song leaked');
+await shot(host, '8-name');
+await host.click('#reveal');
+await host.waitForSelector('#next:disabled');
+await shot(host, '9-score');
+await host.click('#score-artist button:has-text("Yes")');
+await host.waitForSelector('#next:disabled');
+await host.click('#score-title button:has-text("No")');
+await host.waitForSelector('#next:not(:disabled)');
+await guests[0].waitForFunction(() => document.querySelectorAll('.score [aria-pressed=true]').length === 2);
+assert.equal(await guests[0].locator('.score button:not(:disabled)').count(), 0, 'others only watch');
+assert.deepEqual((await saved()).game.players.map((p) => p.score), [0.5, 1, 0]);
 await host.click('#next');
 await playing();
-await phase('reveal'); // Nobody does anything: both timers run out.
-console.log('all-in: spots are exclusive, timers run');
+await phase('name'); // Nobody does anything: both timers run out.
+console.log('all-in: spots are exclusive, timers run; manual scoring blocks the next song');
 
 assert.deepEqual(errors, []);
 assert.equal(notFound, 9, 'recovered from a lost device each time the page loaded');

@@ -9,17 +9,18 @@ export interface Song {
   also?: string[];
 }
 export interface Player { id: string; name: string; score: number; online: boolean }
-export interface Named { guess: string; correct: boolean }
+/** `guess` is null when it was said out loud, `correct` is null until someone has scored it. */
+export interface Named { guess: string | null; correct: boolean | null }
 export interface Result {
   song: Song;
   placements: { playerId: string; index: number; correct: boolean }[];
-  /** What the player whose turn it was called the song. */
+  /** Did the player whose turn it was name the song? Null in a tie-break. */
   title: Named | null;
   artist: Named | null;
   /** Tie-break answers, best first. */
   years: { playerId: string; year: number }[];
 }
-export type Phase = 'lobby' | 'guess' | 'tiebreak' | 'reveal' | 'over';
+export type Phase = 'lobby' | 'guess' | 'name' | 'tiebreak' | 'reveal' | 'over';
 
 export interface Game {
   phase: Phase;
@@ -35,6 +36,8 @@ export interface Game {
   target: number;
   /** Seconds until a turn opens to everyone. 0 turns all-in off. */
   allIn: number;
+  /** Title and artist are typed or spoken and checked here, not said out loud and scored by hand. */
+  checkNames: boolean;
   /** All-in: anyone may take a spot. */
   open: boolean;
   /** When the timer runs out, in the host's clock. */
@@ -59,6 +62,7 @@ export interface PublicView {
   round: number;
   target: number;
   allIn: number;
+  checkNames: boolean;
   open: boolean;
   /** Milliseconds left. Relative, because clocks differ between devices. */
   remaining: number | null;
@@ -67,12 +71,14 @@ export interface PublicView {
   answered: string[];
   winners: string[];
   lastRound: boolean;
+  /** What follows the reveal, or null while title and artist still need scoring. */
+  upNext: 'song' | 'tiebreak' | 'result' | null;
   result: Result | null;
 }
 
-export const createGame = (target: number, allIn = 0): Game => ({
+export const createGame = (target: number, allIn = 0, checkNames = false): Game => ({
   phase: 'lobby', players: [], timeline: [], deck: [], current: null, ready: false,
-  turn: 0, round: 0, target, allIn, open: false, deadline: null, claims: {},
+  turn: 0, round: 0, target, allIn, checkNames, open: false, deadline: null, claims: {},
   names: { title: '', artist: '' }, tied: null, answers: {}, winners: [], result: null,
 });
 
@@ -119,10 +125,10 @@ export function setReady(g: Game, now: number): void {
   g.deadline = g.phase === 'guess' && g.allIn > 0 ? now + g.allIn * 1000 : null;
 }
 
-/** The timer ran out: first the turn opens to all, then the song is revealed. */
+/** The timer ran out: first the turn opens to all, then it is time to name the song. */
 export function expire(g: Game, now: number): void {
   if (g.phase !== 'guess' || g.deadline === null || now < g.deadline) return;
-  if (g.open) { reveal(g); return; }
+  if (g.open) { startNaming(g); return; }
   g.open = true;
   g.deadline = now + g.allIn * 1000;
 }
@@ -134,7 +140,7 @@ export function fits(timeline: readonly Song[], year: number, index: number): bo
   return before <= year && year <= after;
 }
 
-/** Takes a gap. Normally that settles the turn; in all-in, each gap goes to one player. */
+/** Takes a gap. Normally that ends the guessing; in all-in, each gap goes to one player. */
 export function place(g: Game, playerId: string, round: number, index: number): boolean {
   if (g.phase !== 'guess' || !g.ready || g.round !== round) return false;
   if (!Number.isInteger(index) || index < 0 || index > g.timeline.length) return false;
@@ -142,14 +148,19 @@ export function place(g: Game, playerId: string, round: number, index: number): 
   if (!g.open && g.players[g.turn].id !== playerId) return false;
   if (playerId in g.claims || Object.values(g.claims).includes(index)) return false;
   g.claims[playerId] = index;
-  if (!g.open) reveal(g);
+  if (!g.open) startNaming(g);
   else settle(g);
   return true;
 }
 
+function startNaming(g: Game): void {
+  g.phase = 'name';
+  g.deadline = null;
+}
+
 /** Title and artist, sent as the player types. Checked when the song is revealed. */
 export function name(g: Game, playerId: string, round: number, title: string, artist: string): void {
-  if (g.phase !== 'guess' || g.round !== round || g.players[g.turn].id !== playerId) return;
+  if (g.phase !== 'name' || !g.checkNames || g.round !== round || g.players[g.turn].id !== playerId) return;
   g.names = { title: String(title).trim().slice(0, 100), artist: String(artist).trim().slice(0, 100) };
 }
 
@@ -162,30 +173,32 @@ export function answerYear(g: Game, playerId: string, round: number, year: numbe
   return true;
 }
 
-/** Reveals the song if there is nobody left to wait for. */
+/** Moves on if there is nobody left to wait for. */
 export function settle(g: Game): void {
   const waiting = (ids: string[], done: object) =>
     ids.some((id) => !(id in done) && g.players.find((p) => p.id === id)?.online);
   if (g.phase === 'guess' && g.open) {
     const full = Object.keys(g.claims).length > g.timeline.length;
-    if (full || !waiting(g.players.map((p) => p.id), g.claims)) reveal(g);
+    if (full || !waiting(g.players.map((p) => p.id), g.claims)) startNaming(g);
   } else if (g.phase === 'tiebreak' && Object.keys(g.answers).length > 0 && !waiting(g.tied!, g.answers)) {
     revealTiebreak(g);
   }
 }
 
-function reveal(g: Game): void {
+/** The song has been named, or not: show the answer. */
+export function reveal(g: Game, round: number): boolean {
+  if (g.phase !== 'name' || g.round !== round) return false;
   const song = g.current!;
   const placements = Object.entries(g.claims).map(([playerId, index]) =>
     ({ playerId, index, correct: fits(g.timeline, song.year, index) }));
-  const named = (guess: string, answers: string[]): Named | null =>
-    guess ? { guess, correct: matches(guess, answers) } : null;
-  const title = named(g.names.title, [song.title]);
-  const artist = named(g.names.artist, [song.artist, ...(song.also ?? [])]);
+  const check = (guess: string, answers: string[]): Named =>
+    g.checkNames ? { guess, correct: matches(guess, answers) } : { guess: null, correct: null };
+  const title = check(g.names.title, [song.title]);
+  const artist = check(g.names.artist, [song.artist, ...(song.also ?? [])]);
 
   for (const p of g.players) if (placements.some((c) => c.correct && c.playerId === p.id)) p.score++;
-  if (title?.correct) g.players[g.turn].score += 0.5;
-  if (artist?.correct) g.players[g.turn].score += 0.5;
+  if (title.correct) g.players[g.turn].score += 0.5;
+  if (artist.correct) g.players[g.turn].score += 0.5;
   const right = placements.find((c) => c.correct);
   if (right) g.timeline.splice(right.index, 0, song);
 
@@ -193,8 +206,18 @@ function reveal(g: Game): void {
   g.current = null;
   g.deadline = null;
   g.phase = 'reveal';
-  endOfRound(g);
+  return true;
 }
+
+/** Scores the title or artist. Can be changed until the next song. */
+export function judge(g: Game, round: number, what: 'title' | 'artist', correct: boolean): boolean {
+  const named = g.phase === 'reveal' && g.round === round ? g.result?.[what] : null;
+  if (!named || named.correct === correct) return false;
+  g.players[g.turn].score += (correct ? 0.5 : 0) - (named.correct ? 0.5 : 0);
+  named.correct = correct;
+  return true;
+}
+const judged = (g: Game) => g.result?.title?.correct !== null && g.result?.artist?.correct !== null;
 
 function revealTiebreak(g: Game): void {
   const song = g.current!;
@@ -227,31 +250,43 @@ function nextTurn(g: Game): number {
   return turn;
 }
 
-/** Only once everyone has had their turn can the game be won, or go to a tie-break. */
-function endOfRound(g: Game): void {
-  if (g.tied || nextTurn(g) > g.turn || !reachedTarget(g)) return;
-  const best = leaders(g);
-  if (best.length === 1) finish(g, best);
-  else g.tied = best;
+/** Who leads once everyone has had their turn and someone has enough points. */
+function roundLeaders(g: Game): string[] | null {
+  return !g.tied && nextTurn(g) <= g.turn && reachedTarget(g) ? leaders(g) : null;
 }
 
-/** Moves on: next turn or next tie-break song. During a turn this skips it. */
-export function next(g: Game): void {
-  if (g.phase === 'guess') endOfRound(g);
-  else if (g.phase === 'tiebreak') {
+/** Moves on: next turn, tie-break or result. During a turn this skips it. */
+export function next(g: Game): boolean {
+  if (g.phase === 'tiebreak') {
     // Skipped, so only those who did answer are in the running.
-    if (Object.keys(g.answers).length > 0) { revealTiebreak(g); return; }
-  } else if (g.phase !== 'reveal') return;
-  if ((g.phase as Phase) === 'over') { g.current = null; g.deadline = null; g.result = null; return; }
-  if (!g.tied) g.turn = nextTurn(g);
+    if (Object.keys(g.answers).length > 0) { revealTiebreak(g); return true; }
+  } else if (g.phase !== 'guess' && !(g.phase === 'reveal' && judged(g))) return false;
+  const best = roundLeaders(g);
+  if (best?.length === 1) {
+    g.current = null;
+    g.deadline = null;
+    finish(g, best);
+    return true;
+  }
+  if (best) g.tied = best;
+  else if (!g.tied) g.turn = nextTurn(g);
   draw(g);
+  return true;
+}
+
+function upNext(g: Game): PublicView['upNext'] {
+  if (g.phase !== 'reveal' || !judged(g)) return null;
+  if (g.tied) return 'tiebreak';
+  const best = roundLeaders(g);
+  return !best ? 'song' : best.length > 1 ? 'tiebreak' : 'result';
 }
 
 export const publicView = (g: Game, now: number): PublicView => ({
   phase: g.phase, players: g.players, timeline: g.timeline, ready: g.ready,
   turnId: g.phase === 'lobby' ? null : (g.players[g.turn]?.id ?? null),
-  round: g.round, target: g.target, allIn: g.allIn, open: g.open,
+  round: g.round, target: g.target, allIn: g.allIn, checkNames: g.checkNames, open: g.open,
   remaining: g.deadline === null ? null : Math.max(0, g.deadline - now),
   claims: g.claims, tied: g.tied, answered: Object.keys(g.answers), winners: g.winners,
-  lastRound: g.phase !== 'over' && !g.tied && reachedTarget(g), result: g.result,
+  lastRound: g.phase !== 'over' && !roundLeaders(g) && !g.tied && reachedTarget(g),
+  upNext: upNext(g), result: g.result,
 });

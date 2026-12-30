@@ -69,7 +69,7 @@ function hostSetup(error = '') {
         <label>Client ID <input name="client" value=${spotify.clientId()} autocomplete="off" spellcheck="false" required /></label>
         <button>Log in to Spotify</button>
       </form>
-      <button id="demo" class="link" @click=${() => void openRoom(newRoom(newRoomCode(), 5, 20, 'Host', true))}>Try it without music</button>
+      <button id="demo" class="link" @click=${() => void openRoom(newRoom(newRoomCode(), 5, 20, false, 'Host', true))}>Try it without music</button>
       ${back}`);
     return;
   }
@@ -80,7 +80,7 @@ function hostSetup(error = '') {
     const name = field(e, 'name');
     localStorage.setItem(NAME_KEY, name);
     const allIn = field(e, 'allin') ? Number(field(e, 'seconds')) : 0;
-    void openRoom(newRoom(newRoomCode(), Number(field(e, 'target')), allIn, name, false));
+    void openRoom(newRoom(newRoomCode(), Number(field(e, 'target')), allIn, field(e, 'check') !== '', name, false));
   };
   show(html`${small}${problem(error)}
     <form id="create" class="panel" @submit=${create}>
@@ -92,6 +92,8 @@ function hostSetup(error = '') {
       <label>Points to win <input name="target" type="number" inputmode="numeric" min="1" max="20" value="5" required /></label>
       <label class="check"><input name="allin" type="checkbox" checked /> All-in: open slow turns to everyone</label>
       <label>Seconds before all-in <input name="seconds" type="number" inputmode="numeric" min="3" max="120" value="20" required /></label>
+      <label class="check"><input name="check" type="checkbox" /> Check title and artist by speech or typing</label>
+      <p class="hint">Otherwise you say them out loud and score them yourselves.</p>
       <button>Open room</button>
     </form>
     ${back}`);
@@ -114,6 +116,7 @@ async function openRoom(room: ReturnType<typeof newRoom>) {
     isHost: true,
     send: (msg) => {
       if (msg.t === 'next') host!.next(msg.round);
+      else if (msg.t === 'reveal' || msg.t === 'judge') host!.referee(msg);
       else host!.act(room.hostId!, msg);
     },
     extras: () => hostExtras(host!, qr),
@@ -131,7 +134,7 @@ function hostExtras(host: Host, qr: string) {
       <p>Scan to join, or enter<br /><strong class="code">${code}</strong><br />at ${joinUrl(code).split('#')[0]}</p>
     </div>`;
   const playing = phase !== 'lobby' && phase !== 'over';
-  const listening = phase === 'guess' || phase === 'tiebreak';
+  const listening = phase === 'guess' || phase === 'name' || phase === 'tiebreak';
   const close = () => {
     if (confirm('Close the room for everyone?')) { forgetRoom(); location.assign(location.pathname); }
   };
@@ -144,7 +147,7 @@ function hostExtras(host: Host, qr: string) {
     <div class="controls">
       ${listening ? html`<button class="secondary" id="replay" @click=${() => host.replay()}>Replay song</button>` : nothing}
       ${playing && !demo ? html`<button class="secondary" id="pause" @click=${() => host.togglePause()}>${host.paused ? 'Play' : 'Pause'}</button>` : nothing}
-      ${listening && !open ? html`<button class="secondary" id="skip" @click=${() => host.skipTurn()}>${phase === 'guess' ? 'Skip turn' : 'Stop waiting'}</button>` : nothing}
+      ${(phase === 'guess' && !open) || phase === 'tiebreak' ? html`<button class="secondary" id="skip" @click=${() => host.skipTurn()}>${phase === 'guess' ? 'Skip turn' : 'Stop waiting'}</button>` : nothing}
       <button class="link" id="close" @click=${close}>Close room</button>
     </div>`;
 }
