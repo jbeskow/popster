@@ -24,7 +24,23 @@ export interface Result {
 }
 export type Phase = 'lobby' | 'guess' | 'name' | 'tiebreak' | 'reveal' | 'over';
 
-export interface Game {
+/** What the host chooses before a game. */
+export interface Options {
+  /** Points to win. Not used when playing alone. */
+  target: number;
+  /** Ids of the song packs to play with. */
+  packs: string[];
+  /** A timer on each turn. When it runs out, everyone may take a spot. */
+  allIn: boolean;
+  seconds: number;
+  /** Title and artist are typed or spoken and checked here, not said out loud and scored by hand. */
+  checkNames: boolean;
+}
+
+/** Playing alone, this many misplaced songs end the game. */
+export const LIVES = 3;
+
+export interface Game extends Options {
   phase: Phase;
   players: Player[];
   timeline: Song[];
@@ -35,13 +51,9 @@ export interface Game {
   turn: number;
   /** Changes with every drawn song, so late messages can't hit the wrong one. */
   round: number;
-  target: number;
-  /** Ids of the song packs to play with. */
-  packs: string[];
-  /** Seconds until a turn opens to everyone. 0 turns all-in off. */
-  allIn: number;
-  /** Title and artist are typed or spoken and checked here, not said out loud and scored by hand. */
-  checkNames: boolean;
+  /** One player when the game started. Anyone who joins later waits for the next game. */
+  solo: boolean;
+  misses: number;
   /** All-in: anyone may take a spot. */
   open: boolean;
   /** When the timer runs out, in the host's clock. */
@@ -57,19 +69,17 @@ export interface Game {
 }
 
 /** What guests receive. Never contains the current song, the deck or tie-break answers. */
-export interface PublicView {
+export interface PublicView extends Options {
   phase: Phase;
   players: Player[];
   timeline: Song[];
   ready: boolean;
   turnId: string | null;
   round: number;
-  target: number;
-  packs: string[];
+  solo: boolean;
+  misses: number;
   /** Language to listen for, only while the song is being named. */
   lang: string | null;
-  allIn: number;
-  checkNames: boolean;
   open: boolean;
   /** Milliseconds left. Relative, because clocks differ between devices. */
   remaining: number | null;
@@ -83,9 +93,12 @@ export interface PublicView {
   result: Result | null;
 }
 
-export const createGame = (target: number, allIn = 0, checkNames = false, packs: string[] = []): Game => ({
+export const defaults: Options = { target: 5, packs: [], allIn: false, seconds: 20, checkNames: false };
+
+export const createGame = (options: Partial<Options> = {}): Game => ({
+  ...defaults, ...options, solo: false, misses: 0,
   phase: 'lobby', players: [], timeline: [], deck: [], current: null, ready: false,
-  turn: 0, round: 0, target, packs, allIn, checkNames, open: false, deadline: null, claims: {},
+  turn: 0, round: 0, open: false, deadline: null, claims: {},
   names: { title: '', artist: '' }, tied: null, answers: {}, winners: [], result: null,
 });
 
@@ -100,13 +113,15 @@ export function shuffle<T>(items: readonly T[], random = Math.random): T[] {
 
 /** Starts (or restarts) the game. The first card is dealt face up. */
 export function start(g: Game, songs: readonly Song[]): boolean {
-  if ((g.phase !== 'lobby' && g.phase !== 'over') || g.players.length < 2 || songs.length < 2) return false;
+  if ((g.phase !== 'lobby' && g.phase !== 'over') || g.players.length < 1 || songs.length < 2) return false;
   g.players.forEach((p) => (p.score = 0));
   g.deck = shuffle(songs);
   g.timeline = [g.deck.pop()!];
   g.turn = 0;
   g.tied = null;
   g.winners = [];
+  g.solo = g.players.length === 1;
+  g.misses = 0;
   draw(g);
   return true;
 }
@@ -123,21 +138,21 @@ export function draw(g: Game): void {
   g.result = null;
   g.round++;
   if (g.current) g.phase = g.tied ? 'tiebreak' : 'guess';
-  else finish(g, g.tied ?? leaders(g));
+  else finish(g, g.solo ? [g.players[g.turn].id] : (g.tied ?? leaders(g)));
 }
 
 /** The song is audible: answers count from now, and the clock starts. */
 export function setReady(g: Game, now: number): void {
   g.ready = true;
-  g.deadline = g.phase === 'guess' && g.allIn > 0 ? now + g.allIn * 1000 : null;
+  g.deadline = g.phase === 'guess' && g.allIn ? now + g.seconds * 1000 : null;
 }
 
 /** The timer ran out: first the turn opens to all, then it is time to name the song. */
 export function expire(g: Game, now: number): void {
   if (g.phase !== 'guess' || g.deadline === null || now < g.deadline) return;
-  if (g.open) { startNaming(g); return; }
+  if (g.open || g.solo) { startNaming(g); return; }
   g.open = true;
-  g.deadline = now + g.allIn * 1000;
+  g.deadline = now + g.seconds * 1000;
 }
 
 /** `index` is the gap: 0 is before the first card, timeline.length after the last. */
@@ -208,6 +223,7 @@ export function reveal(g: Game, round: number): boolean {
   if (artist.correct) g.players[g.turn].score += 0.5;
   const right = placements.find((c) => c.correct);
   if (right) g.timeline.splice(right.index, 0, song);
+  else g.misses++;
 
   g.result = { song, placements, title, artist, years: [] };
   g.current = null;
@@ -251,14 +267,16 @@ function finish(g: Game, winners: string[]): void {
 
 /** The next player who is online. Not after the current one means a new round. */
 function nextTurn(g: Game): number {
+  if (g.solo) return g.turn;
   const n = g.players.length;
   let turn = (g.turn + 1) % n;
   for (let i = 0; i < n && !g.players[turn].online; i++) turn = (turn + 1) % n;
   return turn;
 }
 
-/** Who leads once everyone has had their turn and someone has enough points. */
+/** Alone, the game ends on the last miss. Otherwise: who leads once everyone has had their turn and someone has enough points. */
 function roundLeaders(g: Game): string[] | null {
+  if (g.solo) return g.misses >= LIVES ? [g.players[g.turn].id] : null;
   return !g.tied && nextTurn(g) <= g.turn && reachedTarget(g) ? leaders(g) : null;
 }
 
@@ -291,10 +309,10 @@ function upNext(g: Game): PublicView['upNext'] {
 export const publicView = (g: Game, now: number): PublicView => ({
   phase: g.phase, players: g.players, timeline: g.timeline, ready: g.ready,
   turnId: g.phase === 'lobby' ? null : (g.players[g.turn]?.id ?? null),
-  round: g.round, target: g.target, packs: g.packs,
-  lang: g.phase === 'name' ? (g.current?.lang ?? null) : null, allIn: g.allIn, checkNames: g.checkNames, open: g.open,
+  round: g.round, target: g.target, packs: g.packs, solo: g.solo, misses: g.misses,
+  lang: g.phase === 'name' ? (g.current?.lang ?? null) : null, allIn: g.allIn, seconds: g.seconds, checkNames: g.checkNames, open: g.open,
   remaining: g.deadline === null ? null : Math.max(0, g.deadline - now),
   claims: g.claims, tied: g.tied, answered: Object.keys(g.answers), winners: g.winners,
-  lastRound: g.phase !== 'over' && !roundLeaders(g) && !g.tied && reachedTarget(g),
+  lastRound: !g.solo && g.phase !== 'over' && !roundLeaders(g) && !g.tied && reachedTarget(g),
   upNext: upNext(g), result: g.result,
 });

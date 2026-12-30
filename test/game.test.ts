@@ -7,7 +7,7 @@ import { pickTrack } from '../src/spotify';
 const song = (year: number) => ({ title: `Song ${year}`, artist: 'Someone', year });
 /** Three players, 1970 and 1990 on the table, 1980 playing. Gap 1 is right. */
 function game(target = 5, allIn = 0, checkNames = false) {
-  const s = g.createGame(target, allIn, checkNames);
+  const s = g.createGame({ target, allIn: allIn > 0, seconds: allIn, checkNames });
   s.players = ['a', 'b', 'c'].map((id) => ({ id, name: id, score: 0, online: true }));
   s.timeline = [song(1970), song(1990)];
   s.deck = [2020, 2015, 2010, 2005, 2000].map(song);
@@ -185,6 +185,38 @@ test('all-in ends early when everyone online has a spot', () => {
   s.players[2].online = false;
   g.settle(s);
   expect(s.phase).toBe('name');
+});
+
+test('solo ends on the third misplaced song, whatever the score', () => {
+  const s = g.createGame({ target: 1 });
+  s.players = [{ id: 'a', name: 'a', score: 0, online: true }];
+  expect(g.start(s, [1951, 1960, 1970, 1980, 1990, 2000, 2010].map(song))).toBe(true);
+  expect(s.solo).toBe(true);
+  // Whoever joins now waits for the next game.
+  s.players.push({ id: 'b', name: 'b', score: 0, online: true });
+  turn(s, true); g.next(s);
+  expect(g.publicView(s, 0).lastRound).toBe(false);
+  turn(s, false); g.next(s); turn(s, false);
+  expect(g.publicView(s, 0).upNext).toBe('song');
+  g.next(s);
+  expect(s.players[s.turn].id).toBe('a');
+  turn(s, false);
+  expect(g.publicView(s, 0).upNext).toBe('result');
+  g.next(s);
+  expect(s.phase).toBe('over');
+  expect(s.winners).toEqual(['a']);
+  g.start(s, [1951, 1960, 1970].map(song));
+  expect([s.solo, s.misses]).toEqual([false, 0]);
+});
+test('solo with a time limit: too slow is a miss, not all-in', () => {
+  const s = g.createGame({ allIn: true, seconds: 10 });
+  s.players = [{ id: 'a', name: 'a', score: 0, online: true }];
+  g.start(s, [1951, 1960, 1970].map(song));
+  g.setReady(s, 0);
+  g.expire(s, 10_000);
+  expect([s.phase, s.open]).toEqual(['name', false]);
+  g.reveal(s, s.round);
+  expect(s.misses).toBe(1);
 });
 
 test('the view for guests never leaks the current song', () => {

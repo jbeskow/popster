@@ -79,13 +79,13 @@ async function fakeSpotify(page) {
 const host = await device('host');
 let currentSong = '';
 await fakeSpotify(host);
-const saved = () => host.evaluate(() => JSON.parse(sessionStorage.getItem('popster.host.4')));
+const saved = () => host.evaluate(() => JSON.parse(sessionStorage.getItem('popster.host.5')));
 // The fake search answers with whatever the host is looking for.
 await host.exposeFunction('__song', (s) => { currentSong = s; });
 await host.addInitScript(() => {
   const set = Storage.prototype.setItem;
   Storage.prototype.setItem = function (k, v) {
-    if (k === 'popster.host.4') { const c = JSON.parse(v).game.current; if (c) window.__song(JSON.stringify(c)); }
+    if (k === 'popster.host.5') { const c = JSON.parse(v).game.current; if (c) window.__song(JSON.stringify(c)); }
     return set.call(this, k, v);
   };
   const parse = window.fetch;
@@ -101,16 +101,17 @@ await host.addInitScript(() => {
   };
 });
 
-const openRoom = async (target, allIn, check) => {
+const openRoom = async () => {
   await host.fill('[name=name]', 'Hedda');
-  await host.fill('[name=target]', String(target));
-  await host.setChecked('[name=allin]', allIn > 0);
-  if (allIn) await host.fill('[name=seconds]', String(allIn));
-  await host.setChecked('[name=check]', check);
-  if (allIn) await shot(host, '2-setup');
   await host.click('#create button:not(.link)');
   await host.waitForSelector('.invite');
   return (await saved()).code;
+};
+const setRules = async (target, seconds, check) => {
+  await host.fill('[name=target]', String(target));
+  await host.setChecked('[name=allIn]', seconds > 0);
+  if (seconds) await host.fill('[name=seconds]', String(seconds));
+  await host.setChecked('[name=checkNames]', check);
 };
 const enter = async (page, code, name) => {
   await page.goto('about:blank');
@@ -128,16 +129,18 @@ await shot(host, '1-home');
 await host.click('#host');
 await shot(host, '1b-login');
 await host.click('#login button');
-const code = await openRoom(1, 0, true);
+const code = await openRoom();
 const guests = [await device('Gustaf'), await device('Eve')];
 await enter(guests[0], code, 'Gustaf');
 await enter(guests[1], code, '<b>Eve</b>');
 await everyoneIn();
+assert.equal(await host.isChecked('[name=allIn]'), false, 'all-in is opt-in');
+await setRules(1, 0, true);
 console.log('login, room, two guests');
 
 const pages = { p1: host, p2: guests[0], p3: guests[1] };
 const playing = async () => {
-  await host.waitForFunction(() => JSON.parse(sessionStorage.getItem('popster.host.4')).game.ready);
+  await host.waitForFunction(() => JSON.parse(sessionStorage.getItem('popster.host.5')).game.ready);
   const { game } = await saved();
   const { timeline: t, current: { year } } = game;
   const gaps = [...t.keys(), t.length];
@@ -145,7 +148,7 @@ const playing = async () => {
   for (const p of Object.values(pages)) assert.ok(!(await p.textContent('#app')).includes(game.current.title), 'song leaked');
   return { game, page: pages[game.players[game.turn].id], right: gaps.find(fits), wrong: gaps.find((i) => !fits(i)) };
 };
-const phase = (want) => host.waitForFunction((w) => JSON.parse(sessionStorage.getItem('popster.host.4')).game.phase === w, want);
+const phase = (want) => host.waitForFunction((w) => JSON.parse(sessionStorage.getItem('popster.host.5')).game.phase === w, want);
 const pick = async (page, i) => { await page.click(`.gap[data-index="${i}"]`); await page.click('#place'); };
 
 // ---- One round to 1 point: the first player gets there, but the round goes on ----
@@ -221,10 +224,11 @@ console.log('tie-break settled by year');
 // ---- All-in ----
 await host.click('#close');
 await host.click('#host');
-const code2 = await openRoom(5, 5, false);
+const code2 = await openRoom();
 await enter(guests[0], code2, 'Gustaf');
 await enter(guests[1], code2, 'Eve');
 await everyoneIn();
+await setRules(5, 5, false);
 await host.click('[data-pack=svenska]');
 await host.click('[data-pack=synth]');
 await host.click('[data-pack=blandat]');
@@ -265,8 +269,42 @@ await playing();
 await phase('name'); // Nobody does anything: both timers run out.
 console.log('all-in: spots are exclusive, timers run; manual scoring blocks the next song');
 
+// ---- Solo ----
+await host.click('#close');
+await host.click('#host');
+await openRoom();
+assert.ok(await host.isChecked('[name=allIn]'), 'rules are remembered');
+await host.setChecked('[name=allIn]', false);
+await shot(host, 'a-solo-lobby');
+if (shots) await host.screenshot({ path: `${shots}/a2-top.png` });
+await host.click('#start:has-text("Play solo")');
+delete pages.p2; delete pages.p3;
+const soloTurn = async (good) => {
+  t = await playing();
+  await pick(host, good ? t.right : t.wrong);
+  await host.click('#reveal');
+  await host.click('#score-artist button:has-text("Yes")');
+  await host.click('#score-title button:has-text("No")');
+};
+await soloTurn(true);
+await host.click('#next');
+await soloTurn(false);
+await host.click('#next');
+await playing();
+await shot(host, 'b-solo-turn');
+await soloTurn(false);
+await host.click('#next');
+await soloTurn(false);
+await host.click('#next:has-text("See your score")');
+await phase('over');
+assert.match(await host.textContent('.status'), /New best: 3 points/);
+await shot(host, 'c-solo-over');
+await host.click('#start');
+await playing();
+console.log('solo: three misses, best score, play again');
+
 assert.deepEqual(errors, []);
-assert.equal(notFound, 9, 'recovered from a lost device each time the page loaded');
+assert.equal(notFound, 12, 'recovered from a lost device each time the page loaded');
 console.log('no page errors');
 await browser.close();
 process.exit(0);

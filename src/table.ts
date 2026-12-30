@@ -1,9 +1,12 @@
 import { html, nothing, render } from 'lit-html';
 import { flower, logo } from './flower';
+import { LIVES } from './game';
 import type { Named, PublicView, Song } from './game';
 import type { ToHost } from './net';
 import { packs } from './songs';
 import { canListen, listen } from './speech';
+
+const BEST_KEY = 'popster.best';
 
 type Field = 'title' | 'artist';
 
@@ -27,6 +30,7 @@ export class Table {
   private listening: Field | null = null;
   private stopListening = () => {};
   private micProblem = '';
+  private newBest = false;
 
   constructor(private root: HTMLElement, private options: Options) {
     setInterval(() => { if (this.deadline !== null) this.draw(); }, 200);
@@ -40,6 +44,11 @@ export class Table {
       this.micProblem = '';
     }
     if (view.round !== this.view?.round || view.phase !== 'name') this.stopListening();
+    if (view.solo && view.phase === 'over' && this.view?.phase !== 'over' && view.winners[0] === you) {
+      const score = view.players.find((p) => p.id === you)!.score;
+      this.newBest = score > Number(localStorage.getItem(BEST_KEY) ?? 0);
+      if (this.newBest) localStorage.setItem(BEST_KEY, String(score));
+    }
     this.view = view;
     this.you = you;
     this.deadline = view.remaining === null ? null : Date.now() + view.remaining;
@@ -68,12 +77,12 @@ export class Table {
           <span>${p.name}${p.id === this.you ? ' (you)' : ''}${p.online ? '' : ', offline'}</span>
           <b>${points(p.score)}</b></li>`)}
       </ul>
-      <div class="status ${v.phase === 'over' ? 'over' : ''}" role="status">${this.headline()}</div>
+      <div class="status ${v.phase === 'over' ? 'over' : ''}" role="status">${this.headline()}${this.lives()}</div>
       ${guessing ? this.timer() : nothing}
       ${v.phase === 'name' ? this.naming(referee) : nothing}
       ${v.phase === 'reveal' && v.result?.title ? this.scoring(referee) : nothing}
       ${mayGoOn ? html`<button id="next" ?disabled=${!v.upNext} @click=${() => send({ t: 'next', round: v.round })}>
-        ${v.upNext ? { song: 'Next song', tiebreak: v.tied ? 'Next tie-break song' : 'Start the tie-break', result: 'See who won' }[v.upNext]
+        ${v.upNext ? { song: 'Next song', tiebreak: v.tied ? 'Next tie-break song' : 'Start the tie-break', result: v.solo ? 'See your score' : 'See who won' }[v.upNext]
           : 'Score title and artist first'}</button>` : nothing}
       ${v.phase === 'tiebreak' ? this.yearForm() : nothing}
       ${v.timeline.length ? this.timeline(mayPlace) : nothing}
@@ -99,7 +108,9 @@ export class Table {
     const v = this.view;
     const last = v.lastRound ? html`<p class="note">Last round: everyone finishes their turn.</p>` : nothing;
     if (v.phase === 'lobby') return html`<h2>Waiting to start</h2>
-      <p>First to ${v.target} ${v.target === 1 ? 'point' : 'points'} wins, once the round is finished.</p>
+      ${v.players.length === 1
+        ? html`<p>Playing solo: ${LIVES} misplaced songs and it’s over.${this.best()} Anyone else can still join.</p>`
+        : html`<p>First to ${v.target} ${v.target === 1 ? 'point' : 'points'} wins, once the round is finished.</p>`}
       <p>${packs.filter((p) => v.packs.includes(p.id)).map((p) => p.name).join(', ')}</p>`;
     if (v.phase === 'guess') {
       if (!v.ready) return html`<h2>Finding a song…</h2>${last}`;
@@ -110,18 +121,37 @@ export class Table {
         : html`<h2>${this.nameOf(v.turnId)} is listening</h2><p>Where would you put it?</p>${last}`;
     }
     if (v.phase === 'name') return this.myTurn
-      ? html`<h2>Now name it</h2><p>${v.checkNames ? 'Title and artist, ½ point each.' : 'Say the title and artist out loud, ½ point each.'}</p>${last}`
+      ? html`<h2>${Object.keys(v.claims).length || v.open ? 'Now name it' : 'Time’s up! Name it'}</h2><p>${v.checkNames ? 'Title and artist, ½ point each.' : 'Say the title and artist out loud, ½ point each.'}</p>${last}`
       : html`<h2>${this.nameOf(v.turnId)} is naming the song</h2><p>Don’t give it away.</p>${last}`;
     if (v.phase === 'tiebreak') return html`<h2>Tie-break</h2>
       <p>${this.list(v.tied ?? [])}: which year is it? Closest wins.</p>`;
+    if (v.phase === 'over' && v.solo) {
+      const score = v.players.find((p) => p.id === v.winners[0])?.score ?? 0;
+      return html`<h2>${this.newBest ? 'New best' : 'Game over'}: ${points(score)} ${score === 1 ? 'point' : 'points'}</h2>
+        ${this.newBest ? nothing : html`<p>${this.best()}</p>`}${this.answer()}`;
+    }
     if (v.phase === 'over') return html`<h2>${this.winnerLine()}</h2>${this.answer()}`;
 
     const right = v.result?.placements.filter((p) => p.correct).map((p) => p.playerId) ?? [];
     const title = v.result?.years.length ? 'Still a tie'
       : right.length ? `${this.list(right)} got it right`
-      : v.result?.placements.length === 1 ? `${this.who(v.result.placements[0].playerId)} missed` : 'Nobody got it';
+      : v.result?.placements.length === 1 ? `${this.who(v.result.placements[0].playerId)} missed` : v.solo ? 'Too late' : 'Nobody got it';
     return html`<h2 class=${right.length ? 'right' : 'wrong'}>${title}</h2>${this.answer()}
       ${last}`;
+  }
+
+  private best() {
+    const best = Number(localStorage.getItem(BEST_KEY) ?? 0);
+    return best ? ` Your best is ${points(best)}.` : '';
+  }
+
+  /** Solo: a daisy for each miss you can still afford. */
+  private lives() {
+    const { solo, phase, misses } = this.view;
+    if (!solo || phase === 'lobby' || phase === 'over') return nothing;
+    const left = LIVES - misses;
+    return html`<div class="lives" role="img" aria-label="${left} of ${LIVES} lives left">
+      ${Array.from({ length: LIVES }, (_, i) => html`<span class=${i < left ? '' : 'lost'}>${flower(8)}</span>`)}</div>`;
   }
 
   private winnerLine() {
@@ -141,9 +171,9 @@ export class Table {
   private timer() {
     if (this.deadline === null) return nothing;
     const left = Math.max(0, this.deadline - Date.now());
-    const { allIn, open } = this.view;
+    const { seconds, open, solo } = this.view;
     return html`<div class="timer ${left < 5500 ? 'soon' : ''}">
-      <div class="daisy">${flower(12, Math.ceil((left / (allIn * 1000)) * 12), 19)}<b>${Math.ceil(left / 1000)}</b></div><span>${open ? 'left to take a spot' : 'until all-in'}</span></div>`;
+      <div class="daisy">${flower(12, Math.ceil((left / (seconds * 1000)) * 12), 19)}<b>${Math.ceil(left / 1000)}</b></div><span>${open ? 'left to take a spot' : solo ? 'left to place it' : 'until all-in'}</span></div>`;
   }
 
   // ---------- Title and artist ----------

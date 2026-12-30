@@ -179,3 +179,17 @@ button.link { font: 500 1rem system-ui, sans-serif; background: none; border: 0;
 .packs [data-pack='lugna'][aria-pressed='true'] .flower { color: #0fa3a8; }
 .packs [data-pack='dans'][aria-pressed='true'] .flower { color: var(--orange); }
 @media (prefers-reduced-motion: reduce) { .packs .petal { transition: none; } }
+
+.options { margin: 0; border: 0; min-width: 0; }
+.options legend { float: left; font: 400 1.5rem/1.1 var(--groovy); padding: 0; }
+.options legend + * { clear: both; }
+.options .check { align-items: start; }
+.options small { display: block; font-weight: 400; font-size: .9rem; }
+.number { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.number input { width: 5.5rem; text-align: center; }
+
+.lives { display: flex; gap: .4rem; margin-top: .6rem; }
+.lives .flower { width: 2.2rem; color: var(--hot); }
+.lives .petal { transition: transform .5s ease-in, opacity .5s; }
+.lives .lost .petal { transform: translateY(65%) scale(.35); }
+.lives .lost .flower { color: #b9a58c; --eye: #b9a58c; }

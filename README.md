@@ -11,6 +11,7 @@ shared timeline.
   in the scores for them.
 - **All-in (optional):** if the player hasn't placed the song in time, everyone
   gets as long again to take a spot. One each, first come, first served.
+- **Solo:** with one player, three misplaced songs end the game. Beat your best score.
 - **Winning:** the round is always finished first. If the leaders are level, they
   each enter the year of a new song, and the closest wins.
 

@@ -73,7 +73,7 @@ function hostSetup(error = '') {
           <label>Client ID <input name="client" value=${spotify.clientId()} autocomplete="off" spellcheck="false" /></label>
         </details>
       </form>
-      <button id="demo" class="link" @click=${() => void openRoom(newRoom(newRoomCode(), 5, 20, false, 'Host', true))}>Try it without music</button>
+      <button id="demo" class="link" @click=${() => void openRoom(newRoom(newRoomCode(), 'Host', true))}>Try it without music</button>
       ${back}`);
     return;
   }
@@ -83,8 +83,7 @@ function hostSetup(error = '') {
     e.preventDefault();
     const name = field(e, 'name');
     localStorage.setItem(NAME_KEY, name);
-    const allIn = field(e, 'allin') ? Number(field(e, 'seconds')) : 0;
-    void openRoom(newRoom(newRoomCode(), Number(field(e, 'target')), allIn, field(e, 'check') !== '', name, false));
+    void openRoom(newRoom(newRoomCode(), name, false));
   };
   show(html`${small}${problem(error)}
     <form id="create" class="panel" @submit=${create}>
@@ -93,11 +92,6 @@ function hostSetup(error = '') {
         <button type="button" class="link" @click=${() => { spotify.logout(); hostSetup(); }}>Log out</button></p>
       <label>Your name <input name="name" maxlength="20" value=${localStorage.getItem(NAME_KEY) ?? ''} /></label>
       <p class="hint">Leave empty if you only run the music.</p>
-      <label>Points to win <input name="target" type="number" inputmode="numeric" min="1" max="20" value="5" required /></label>
-      <label class="check"><input name="allin" type="checkbox" checked /> All-in: open slow turns to everyone</label>
-      <label>Seconds before all-in <input name="seconds" type="number" inputmode="numeric" min="3" max="120" value="20" required /></label>
-      <label class="check"><input name="check" type="checkbox" /> Check title and artist by speech or typing</label>
-      <p class="hint">Otherwise you say them out loud and score them yourselves.</p>
       <button>Open room</button>
     </form>
     ${back}`);
@@ -130,7 +124,7 @@ async function openRoom(room: ReturnType<typeof newRoom>) {
 }
 
 function hostExtras(host: Host, qr: string) {
-  const { phase, players, open, packs: chosen } = host.view;
+  const { phase, players, open, ready, solo, packs: chosen, target, allIn, seconds, checkNames } = host.view;
   const { code, demo } = host.room;
   const invite = html`
     <div class="invite">
@@ -146,20 +140,41 @@ function hostExtras(host: Host, qr: string) {
         @click=${() => host.togglePack(p.id)}>${flower(7)}<span>${p.name}<small>${p.songs.length} songs</small></span></button>`)}
       <p>Pick one or mix several.</p>
     </fieldset>`;
+  const number = (name: 'target' | 'seconds', label: string, min: number, max: number, value: number) => html`
+    <label class="number">${label} <input name=${name} type="number" inputmode="numeric" min=${min} max=${max} .value=${String(value)}
+      @change=${(e: Event) => {
+        const input = e.target as HTMLInputElement;
+        const n = Math.min(max, Math.max(min, Math.round(Number(input.value)) || value));
+        input.value = String(n);
+        host.setOptions({ [name]: n });
+      }} /></label>`;
+  const check = (name: 'allIn' | 'checkNames', label: string, hint: string, value: boolean) => html`
+    <label class="check"><input name=${name} type="checkbox" .checked=${value}
+      @change=${(e: Event) => host.setOptions({ [name]: (e.target as HTMLInputElement).checked })} />
+      <span>${label}<small>${hint}</small></span></label>`;
+  const options = html`
+    <fieldset class="panel options">
+      <legend>Rules</legend>
+      ${players.length > 1 ? number('target', 'Points to win', 1, 20, target) : nothing}
+      ${players.length > 1
+        ? check('allIn', 'All-in', 'When time runs out, anyone can take a spot.', allIn)
+        : check('allIn', 'Time limit', 'Too slow counts as a miss. With more players, this is all-in.', allIn)}
+      ${allIn ? number('seconds', 'Seconds', 3, 120, seconds) : nothing}
+      ${check('checkNames', 'Speak or type title and artist', 'Otherwise say them out loud and score them yourselves.', checkNames)}
+    </fieldset>`;
   const close = () => {
     if (confirm('Close the room for everyone?')) { forgetRoom(); location.assign(location.pathname); }
   };
   return html`
     ${host.netStatus ? html`<p class="error" role="status">${host.netStatus}</p>` : nothing}
     ${problem(host.audioError)}
-    ${playing ? nothing : picker}
-    ${playing ? html`<details><summary>Invite more players</summary>${invite}</details>` : invite}
-    ${playing ? nothing : html`<button id="start" ?disabled=${players.length < 2} @click=${() => host.start()}>
-      ${players.length < 2 ? 'Waiting for players' : phase === 'over' ? 'Play again' : 'Start the game'}</button>`}
+    ${playing ? html`<details><summary>Invite more players</summary>${invite}</details>` : html`${invite}${picker}${options}`}
+    ${playing ? nothing : html`<div class="confirm"><button id="start" ?disabled=${players.length < 1} @click=${() => { host.start(); scrollTo(0, 0); }}>
+      ${!players.length ? 'Waiting for players' : phase === 'over' ? 'Play again' : players.length === 1 ? 'Play solo' : 'Start the game'}</button></div>`}
     <div class="controls">
       ${listening ? html`<button class="secondary" id="replay" @click=${() => host.replay()}>Replay song</button>` : nothing}
       ${playing && !demo ? html`<button class="secondary" id="pause" @click=${() => host.togglePause()}>${host.paused ? 'Play' : 'Pause'}</button>` : nothing}
-      ${(phase === 'guess' && !open) || phase === 'tiebreak' ? html`<button class="secondary" id="skip" @click=${() => host.skipTurn()}>${phase === 'guess' ? 'Skip turn' : 'Stop waiting'}</button>` : nothing}
+      ${(phase === 'guess' && !open && !(solo && ready)) || phase === 'tiebreak' ? html`<button class="secondary" id="skip" @click=${() => host.skipTurn()}>${phase === 'guess' ? 'Skip turn' : 'Stop waiting'}</button>` : nothing}
       <button class="link" id="close" @click=${close}>Close room</button>
     </div>`;
 }

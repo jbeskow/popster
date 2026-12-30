@@ -1,11 +1,11 @@
 import * as rules from './game';
-import type { Game, PublicView } from './game';
+import type { Game, Options, PublicView } from './game';
 import { SongNotFound, type MusicProvider } from './music';
 import { HostNet, type ToHost } from './net';
 import { packs, songsIn } from './songs';
 
-const PACKS_KEY = 'popster.packs';
-const SAVE_KEY = 'popster.host.4';
+const OPTIONS_KEY = 'popster.options';
+const SAVE_KEY = 'popster.host.5';
 
 interface Saved {
   code: string;
@@ -19,10 +19,10 @@ interface Saved {
 export const savedRoom = (): Saved | null => JSON.parse(sessionStorage.getItem(SAVE_KEY) ?? 'null');
 export const forgetRoom = (): void => sessionStorage.removeItem(SAVE_KEY);
 
-export function newRoom(code: string, target: number, allIn: number, checkNames: boolean, hostName: string, demo: boolean): Saved {
-  const last: string[] = JSON.parse(localStorage.getItem(PACKS_KEY) ?? '[]');
-  const known = packs.map((p) => p.id).filter((id) => last.includes(id));
-  const game = rules.createGame(target, allIn, checkNames, known.length ? known : [packs[0].id]);
+export function newRoom(code: string, hostName: string, demo: boolean): Saved {
+  const last: Partial<Options> = JSON.parse(localStorage.getItem(OPTIONS_KEY) ?? '{}');
+  const known = packs.map((p) => p.id).filter((id) => last.packs?.includes(id));
+  const game = rules.createGame({ ...last, packs: known.length ? known : [packs[0].id] });
   if (hostName) game.players.push({ id: 'p1', name: hostName, score: 0, online: true });
   return { code, game, ids: {}, hostId: hostName ? 'p1' : null, demo };
 }
@@ -101,15 +101,21 @@ export class Host {
     if (rules.start(this.room.game, songsIn(this.room.game.packs))) this.newSong();
   }
 
-  /** Between games the host picks what to play. At least one pack stays on. */
-  togglePack(id: string) {
+  /** Between games the host decides what and how to play. */
+  setOptions(change: Partial<Options>) {
     const { game } = this.room;
     if (game.phase !== 'lobby' && game.phase !== 'over') return;
-    const on = game.packs.includes(id);
-    if (on && game.packs.length === 1) return;
-    game.packs = packs.map((p) => p.id).filter((p) => (p === id ? !on : game.packs.includes(p)));
-    localStorage.setItem(PACKS_KEY, JSON.stringify(game.packs));
+    Object.assign(game, change);
+    const { target, packs, allIn, seconds, checkNames } = game;
+    localStorage.setItem(OPTIONS_KEY, JSON.stringify({ target, packs, allIn, seconds, checkNames }));
     this.changed();
+  }
+
+  /** At least one pack stays on. */
+  togglePack(id: string) {
+    const now = this.room.game.packs;
+    const chosen = packs.map((p) => p.id).filter((p) => (p === id ? !now.includes(p) : now.includes(p)));
+    if (chosen.length) this.setOptions({ packs: chosen });
   }
 
   next(round: number) {
