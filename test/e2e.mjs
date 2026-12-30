@@ -41,6 +41,7 @@ async function fakeSpotify(page) {
   await page.route('https://accounts.spotify.com/authorize?*', (r) => {
     const q = new URL(r.request().url()).searchParams;
     assert.equal(q.get('code_challenge_method'), 'S256');
+    assert.match(q.get('client_id'), /^[0-9a-f]{32}$/, 'built-in client id');
     return r.fulfill({ status: 302, headers: { location: `${q.get('redirect_uri')}?code=abc&state=${q.get('state')}` } });
   });
   await page.route('https://accounts.spotify.com/api/token', (r) => {
@@ -125,7 +126,7 @@ const everyoneIn = () => host.waitForFunction(() =>
 await host.goto(url);
 await shot(host, '1-home');
 await host.click('#host');
-await host.fill('[name=client]', 'client123');
+await shot(host, '1b-login');
 await host.click('#login button');
 const code = await openRoom(1, 0, true);
 const guests = [await device('Gustaf'), await device('Eve')];
@@ -227,6 +228,8 @@ await everyoneIn();
 await host.click('#start');
 t = await playing();
 assert.equal(await guests[0].locator('.gap').count(), 0, 'closed before the timer');
+await host.click('.gap');
+await shot(host, '6b-turn');
 await guests[0].waitForSelector('.gap:not(:disabled)');
 await guests[0].click(`.gap[data-index="${t.right}"]`);
 await guests[1].waitForSelector(`.gap.taken[data-index="${t.right}"]:disabled`);

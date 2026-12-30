@@ -23,8 +23,8 @@ shared timeline.
    deploy. It must match exactly, including the last slash.
 4. If someone other than the app owner hosts, add them under User Management.
 
-There is no client secret. You paste the Client ID into the app, or set
-`VITE_SPOTIFY_CLIENT_ID` in `.env.local`.
+There is no client secret. The Client ID is public and built in from `.env`.
+To use another app, change it there, or paste it on the login screen.
 
 ## Run
 

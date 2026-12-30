@@ -21,13 +21,16 @@ const base64url = (bytes: Uint8Array) =>
 const randomString = () => base64url(crypto.getRandomValues(new Uint8Array(48)));
 
 export async function login(id: string): Promise<void> {
-  localStorage.setItem(CLIENT_KEY, id);
+  // Only remember a different app, so a new built-in one reaches everybody.
+  if (id && id !== import.meta.env.VITE_SPOTIFY_CLIENT_ID) localStorage.setItem(CLIENT_KEY, id);
+  else localStorage.removeItem(CLIENT_KEY);
+  if (!clientId()) throw new Error('Enter a Client ID first.');
   const verifier = randomString();
   const state = randomString();
   sessionStorage.setItem(PKCE_KEY, JSON.stringify({ verifier, state }));
   const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
   location.assign('https://accounts.spotify.com/authorize?' + new URLSearchParams({
-    client_id: id, response_type: 'code', redirect_uri: redirectUri(), scope: SCOPES, state,
+    client_id: clientId(), response_type: 'code', redirect_uri: redirectUri(), scope: SCOPES, state,
     code_challenge_method: 'S256', code_challenge: base64url(new Uint8Array(hash)),
   }));
 }

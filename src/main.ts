@@ -1,7 +1,8 @@
-import '@fontsource/bowlby-one';
+import '@fontsource/spicy-rice';
 import { html, nothing, render, type TemplateResult } from 'lit-html';
 import QRCode from 'qrcode';
 import './style.css';
+import { garden, logo } from './flower';
 import { forgetRoom, Host, newRoom, savedRoom } from './host';
 import { silent } from './music';
 import { GuestNet, newRoomCode } from './net';
@@ -14,7 +15,7 @@ const app = document.querySelector<HTMLElement>('#app')!;
 const NAME_KEY = 'popster.name';
 
 const show = (content: TemplateResult) => render(content, app);
-const small = html`<h1 class="logo small">Popster</h1>`;
+const small = logo();
 const field = (e: Event, name: string) =>
   String(new FormData(e.target as HTMLFormElement).get(name) ?? '').trim();
 const problem = (text: string) => (text ? html`<p class="error" role="alert">${text}</p>` : nothing);
@@ -45,7 +46,7 @@ function home() {
     else hostSetup('Log in to Spotify again, then resume from the start page.');
   };
   show(html`
-    <h1 class="logo">Popster</h1>
+    ${garden}${logo(false)}
     <p class="lead">Hear a song. Put it in the right place in time.</p>
     ${saved ? html`<button id="resume" @click=${resume}>Resume room ${saved.code}</button>` : nothing}
     <form id="join" class="panel" @submit=${(e: Event) => { e.preventDefault(); join(field(e, 'code').toUpperCase()); }}>
@@ -64,10 +65,12 @@ function hostSetup(error = '') {
     show(html`${small}${problem(error)}
       <form id="login" class="panel" @submit=${(e: Event) => { e.preventDefault(); spotify.login(field(e, 'client')).catch(fail); }}>
         <h2>Connect Spotify</h2>
-        <p>You need Spotify Premium and an app from the <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Spotify dashboard</a> with this redirect URI:</p>
-        <p><code>${spotify.redirectUri()}</code></p>
-        <label>Client ID <input name="client" value=${spotify.clientId()} autocomplete="off" spellcheck="false" required /></label>
+        <p>The music plays from this device. You need Spotify Premium, and Popster’s owner has to add your Spotify email first.</p>
         <button>Log in to Spotify</button>
+        <details ?open=${!spotify.clientId()}><summary>Use your own Spotify app</summary>
+          <p>Create one in the <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Spotify dashboard</a> with this redirect URI: <code>${spotify.redirectUri()}</code></p>
+          <label>Client ID <input name="client" value=${spotify.clientId()} autocomplete="off" spellcheck="false" /></label>
+        </details>
       </form>
       <button id="demo" class="link" @click=${() => void openRoom(newRoom(newRoomCode(), 5, 20, false, 'Host', true))}>Try it without music</button>
       ${back}`);
@@ -111,7 +114,7 @@ async function openRoom(room: ReturnType<typeof newRoom>) {
     return;
   }
   keepAwake();
-  const qr = await QRCode.toDataURL(joinUrl(room.code), { margin: 1, width: 480, color: { dark: '#1d1a3b' } });
+  const qr = await QRCode.toDataURL(joinUrl(room.code), { margin: 1, width: 480, color: { dark: '#3b0f3d' } });
   const table = new Table(app, {
     isHost: true,
     send: (msg) => {

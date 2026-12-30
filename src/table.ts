@@ -1,4 +1,5 @@
 import { html, nothing, render } from 'lit-html';
+import { flower, logo } from './flower';
 import type { Named, PublicView, Song } from './game';
 import type { ToHost } from './net';
 import { canListen, listen } from './speech';
@@ -60,13 +61,13 @@ export class Table {
     const referee = isHost || this.myTurn;
     const mayGoOn = v.phase === 'reveal' && (referee || !!v.tied?.includes(this.you ?? ''));
     render(html`
-      <h1 class="logo small">Popster</h1>
+      ${logo()}
       <ul class="players" aria-label="Scores">${v.players.map((p) => html`
         <li class="${this.isActive(p.id) ? 'turn' : ''} ${p.online ? '' : 'offline'}">
           <span>${p.name}${p.id === this.you ? ' (you)' : ''}${p.online ? '' : ', offline'}</span>
           <b>${points(p.score)}</b></li>`)}
       </ul>
-      <div class="status" role="status">${this.headline()}</div>
+      <div class="status ${v.phase === 'over' ? 'over' : ''}" role="status">${this.headline()}</div>
       ${guessing ? this.timer() : nothing}
       ${v.phase === 'name' ? this.naming(referee) : nothing}
       ${v.phase === 'reveal' && v.result?.title ? this.scoring(referee) : nothing}
@@ -140,8 +141,7 @@ export class Table {
     const left = Math.max(0, this.deadline - Date.now());
     const { allIn, open } = this.view;
     return html`<div class="timer ${left < 5500 ? 'soon' : ''}">
-      <b>${Math.ceil(left / 1000)}</b><span>${open ? 'left to take a spot' : 'until all-in'}</span>
-      <i style="transform: scaleX(${Math.min(1, left / (allIn * 1000))})"></i></div>`;
+      <div class="daisy">${flower(12, Math.ceil((left / (allIn * 1000)) * 12), 19)}<b>${Math.ceil(left / 1000)}</b></div><span>${open ? 'left to take a spot' : 'until all-in'}</span></div>`;
   }
 
   // ---------- Title and artist ----------
@@ -250,7 +250,7 @@ export class Table {
     const gap = (i: number) => {
       const taken = owner(i);
       if (v.phase === 'name' ? !taken : v.phase !== 'guess' || !v.ready || !(mayPlace || v.open)) return nothing;
-      return html`<li><button class="gap ${taken ? 'taken' : ''}" data-index=${i} ?disabled=${!!taken || !mayPlace}
+      return html`<li class="spot ${taken || (!v.open && this.selected === i) ? 'open' : ''}">${flower(6)}<button class="gap ${taken ? 'taken' : ''}" data-index=${i} ?disabled=${!!taken || !mayPlace}
         aria-pressed=${!v.open && this.selected === i} @click=${() => tap(i)}>
         ${label(i)}${taken ? html`: <b>${this.who(taken)}</b>` : nothing}</button></li>`;
     };
@@ -258,6 +258,6 @@ export class Table {
       && v.result.song.title === s.title && v.result.song.artist === s.artist;
     return html`<ol class="timeline" aria-label="Timeline">${gap(0)}${v.timeline.map((s, i) => html`
       <li class="card d${Math.floor(s.year / 10) % 10} ${isNew(s) ? 'new' : ''}">
-        <b>${s.year}</b><span>${s.title}<small>${s.artist}</small></span></li>${gap(i + 1)}`)}</ol>`;
+        ${flower(6 + (s.title.length % 4))}<b>${s.year}</b><span>${s.title}<small>${s.artist}</small></span></li>${gap(i + 1)}`)}</ol>`;
   }
 }
