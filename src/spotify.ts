@@ -104,12 +104,14 @@ const normalize = (s: string) =>
   s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]/g, '');
 const UNWANTED = /\b(live|remix|karaoke|cover|instrumental|sped up|slowed|acoustic|demo)\b/i;
 
+const bare = (title: string) => normalize(title.replace(/\(.*?\)/g, '')) || normalize(title);
+
 export function pickTrack(song: Song, tracks: any[]): string | null {
   const matches = tracks.filter((t) =>
     t.is_playable !== false
     && t.artists.some((a: any) => normalize(a.name) === normalize(song.artist))
-    && normalize(t.name).startsWith(normalize(song.title)));
-  return (matches.find((t) => !UNWANTED.test(t.name)) ?? matches[0])?.uri ?? null;
+    && (normalize(t.name).startsWith(normalize(song.title)) || bare(t.name).startsWith(bare(song.title))));
+  return (matches.find((t) => !UNWANTED.test(t.name.slice(song.title.length))) ?? matches[0])?.uri ?? null;
 }
 
 // ---------- Playback in this browser tab ----------

@@ -2,6 +2,7 @@ import { html, nothing, render } from 'lit-html';
 import { flower, logo } from './flower';
 import type { Named, PublicView, Song } from './game';
 import type { ToHost } from './net';
+import { packs } from './songs';
 import { canListen, listen } from './speech';
 
 type Field = 'title' | 'artist';
@@ -98,7 +99,8 @@ export class Table {
     const v = this.view;
     const last = v.lastRound ? html`<p class="note">Last round: everyone finishes their turn.</p>` : nothing;
     if (v.phase === 'lobby') return html`<h2>Waiting to start</h2>
-      <p>First to ${v.target} ${v.target === 1 ? 'point' : 'points'} wins, once the round is finished.</p>`;
+      <p>First to ${v.target} ${v.target === 1 ? 'point' : 'points'} wins, once the round is finished.</p>
+      <p>${packs.filter((p) => v.packs.includes(p.id)).map((p) => p.name).join(', ')}</p>`;
     if (v.phase === 'guess') {
       if (!v.ready) return html`<h2>Finding a song…</h2>${last}`;
       if (v.open) return this.you !== null && this.you in v.claims
@@ -178,7 +180,7 @@ export class Table {
     this.listening = field;
     this.micProblem = '';
     this.options.send({ t: 'mic', on: true });
-    this.stopListening = listen(
+    this.stopListening = listen(this.view.lang ?? 'en-US',
       (text) => { this.setName(field, text); this.draw(); },
       (problem) => {
         this.listening = null;

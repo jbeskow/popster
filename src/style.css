@@ -160,3 +160,22 @@ button.link { font: 500 1rem system-ui, sans-serif; background: none; border: 0;
   @keyframes bloom { from { scale: 0; rotate: -200deg; } }
 }
 @media (prefers-reduced-motion: reduce) { .petal, .spot .petal { transition: none; } }
+
+/* Song packs: chosen ones are in bloom. */
+.packs { margin: 0; padding: 0; border: 0; min-width: 0; display: grid; gap: .4rem; }
+.packs legend { font: 400 1.5rem/1.1 var(--groovy); padding: 0 0 .5rem; }
+.packs p { font-size: .9rem; }
+.packs button { display: flex; align-items: center; gap: .7rem; min-height: 3.1rem; padding: .2rem 1.2rem .2rem .5rem; font-size: 1.25rem; text-align: left; background: transparent; color: var(--ink); border-style: dashed; }
+.packs button span { flex: 1; min-width: 0; display: flex; justify-content: space-between; align-items: baseline; gap: .6rem; }
+.packs small { white-space: nowrap; font: 400 .85rem/1.3 system-ui, sans-serif; }
+.packs .flower { width: 2.3rem; flex: none; color: var(--leaf); --eye: var(--leaf); }
+.packs .petal { transform: translateY(65%) scale(.45); transition: transform .3s ease-out; }
+.packs [aria-pressed='true'] { background: var(--paper); border-style: solid; }
+.packs [aria-pressed='true'] .petal { transform: none; }
+.packs [aria-pressed='true'] .flower { color: var(--hot); --eye: var(--sun); }
+.packs [data-pack='svenska'][aria-pressed='true'] .flower { color: #2f7be0; }
+.packs [data-pack='synth'][aria-pressed='true'] .flower { color: #8a4fd8; }
+.packs [data-pack='rock'][aria-pressed='true'] .flower { color: #d9302c; }
+.packs [data-pack='lugna'][aria-pressed='true'] .flower { color: #0fa3a8; }
+.packs [data-pack='dans'][aria-pressed='true'] .flower { color: var(--orange); }
+@media (prefers-reduced-motion: reduce) { .packs .petal { transition: none; } }

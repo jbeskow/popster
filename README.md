@@ -54,7 +54,8 @@ To use your own broker, run `npx peerjs --port 9000` and set `VITE_PEER_HOST`,
 - `src/host.ts` runs the game on the host
 - `src/net.ts` PeerJS links and reconnecting
 - `src/spotify.ts` login, search, playback (`src/music.ts` is the interface)
-- `src/songs.ts` songs and years. Edit this to change the music
+- `src/packs/*.txt` the songs, one per line: `year|artist|title|other artists that count`.
+  Add a pack by adding a file and listing it in `src/songs.ts`
 - `src/match.ts` forgiving title and artist check
 - `src/speech.ts` speech recognition (runs in the browser, which may send audio to Google or Apple)
 - `src/table.ts` the game screen

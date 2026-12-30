@@ -2,9 +2,10 @@ import * as rules from './game';
 import type { Game, PublicView } from './game';
 import { SongNotFound, type MusicProvider } from './music';
 import { HostNet, type ToHost } from './net';
-import { songs } from './songs';
+import { packs, songsIn } from './songs';
 
-const SAVE_KEY = 'popster.host.3';
+const PACKS_KEY = 'popster.packs';
+const SAVE_KEY = 'popster.host.4';
 
 interface Saved {
   code: string;
@@ -19,7 +20,9 @@ export const savedRoom = (): Saved | null => JSON.parse(sessionStorage.getItem(S
 export const forgetRoom = (): void => sessionStorage.removeItem(SAVE_KEY);
 
 export function newRoom(code: string, target: number, allIn: number, checkNames: boolean, hostName: string, demo: boolean): Saved {
-  const game = rules.createGame(target, allIn, checkNames);
+  const last: string[] = JSON.parse(localStorage.getItem(PACKS_KEY) ?? '[]');
+  const known = packs.map((p) => p.id).filter((id) => last.includes(id));
+  const game = rules.createGame(target, allIn, checkNames, known.length ? known : [packs[0].id]);
   if (hostName) game.players.push({ id: 'p1', name: hostName, score: 0, online: true });
   return { code, game, ids: {}, hostId: hostName ? 'p1' : null, demo };
 }
@@ -95,7 +98,18 @@ export class Host {
 
   start() {
     this.music.unlock();
-    if (rules.start(this.room.game, songs)) this.newSong();
+    if (rules.start(this.room.game, songsIn(this.room.game.packs))) this.newSong();
+  }
+
+  /** Between games the host picks what to play. At least one pack stays on. */
+  togglePack(id: string) {
+    const { game } = this.room;
+    if (game.phase !== 'lobby' && game.phase !== 'over') return;
+    const on = game.packs.includes(id);
+    if (on && game.packs.length === 1) return;
+    game.packs = packs.map((p) => p.id).filter((p) => (p === id ? !on : game.packs.includes(p)));
+    localStorage.setItem(PACKS_KEY, JSON.stringify(game.packs));
+    this.changed();
   }
 
   next(round: number) {

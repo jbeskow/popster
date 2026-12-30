@@ -1,0 +1,55 @@
+1961|Elvis Presley|Can't Help Falling in Love|Elvis
+1965|The Beatles|Yesterday
+1965|The Righteous Brothers|Unchained Melody
+1967|Leonard Cohen|Suzanne
+1967|Louis Armstrong|What A Wonderful World
+1967|Procol Harum|A Whiter Shade of Pale
+1970|Elton John|Your Song
+1971|Bill Withers|Ain't No Sunshine
+1971|Carole King|You've Got a Friend
+1971|Harry Nilsson|Without You|Nilsson
+1973|Roberta Flack|Killing Me Softly With His Song
+1974|Bob Marley & The Wailers|No Woman, No Cry|Bob Marley
+1975|10cc|I'm Not In Love
+1976|Eagles|Hotel California|The Eagles
+1977|Billy Joel|Just the Way You Are
+1977|Commodores|Easy
+1977|Eric Clapton|Wonderful Tonight
+1983|Bonnie Tyler|Total Eclipse of the Heart
+1983|The Police|Every Breath You Take
+1984|Foreigner|I Want to Know What Love Is
+1984|George Michael|Careless Whisper|Wham!
+1984|Phil Collins|Against All Odds (Take a Look at Me Now)
+1986|Berlin|Take My Breath Away
+1986|Chris de Burgh|The Lady in Red
+1987|U2|With Or Without You
+1988|Roxette|Listen To Your Heart
+1990|Extreme|More Than Words
+1991|Bryan Adams|(Everything I Do) I Do It For You
+1991|Metallica|Nothing Else Matters
+1992|Boyz II Men|End Of The Road
+1992|Eric Clapton|Tears in Heaven
+1992|R.E.M.|Everybody Hurts
+1992|Radiohead|Creep
+1994|Jeff Buckley|Hallelujah
+1994|Seal|Kiss from a Rose
+1997|Céline Dion|My Heart Will Go On
+1997|Natalie Imbruglia|Torn
+1997|Robbie Williams|Angels
+2002|Coldplay|The Scientist
+2002|Norah Jones|Don't Know Why
+2003|José González|Heartbeats
+2004|James Blunt|You're Beautiful
+2006|Snow Patrol|Chasing Cars
+2007|Leona Lewis|Bleeding Love
+2008|Beyoncé|Halo
+2011|Adele|Someone Like You
+2011|Melissa Horn|Jag saknar dig mindre och mindre
+2012|First Aid Kit|Emmylou
+2012|Passenger|Let Her Go
+2013|John Legend|All of Me
+2014|Sam Smith|Stay With Me
+2017|Ed Sheeran|Perfect
+2018|Lady Gaga|Shallow|Bradley Cooper
+2018|Lewis Capaldi|Someone You Loved
+2024|Billie Eilish|BIRDS OF A FEATHER

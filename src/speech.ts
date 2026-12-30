@@ -11,7 +11,7 @@ const PROBLEMS: Record<string, string> = {
 };
 
 /** Listens for one phrase. Returns a function that stops early. */
-export function listen(onText: (text: string) => void, onEnd: (problem: string) => void): () => void {
+export function listen(lang: string, onText: (text: string) => void, onEnd: (problem: string) => void): () => void {
   const r = new Recognition();
   let problem = '';
   let ended = false;
@@ -23,7 +23,7 @@ export function listen(onText: (text: string) => void, onEnd: (problem: string) 
   };
   // Some browsers offer speech recognition but never answer.
   const timer = setTimeout(() => { problem = PROBLEMS['no-speech']; end(); r.abort(); }, 10_000);
-  r.lang = 'en-US'; // Titles and artists are mostly English.
+  r.lang = lang;
   r.interimResults = true;
   r.onresult = (e: any) => {
     if (!ended) onText(Array.from(e.results as any[], (x) => x[0].transcript).join(' ').trim());

@@ -79,20 +79,20 @@ async function fakeSpotify(page) {
 const host = await device('host');
 let currentSong = '';
 await fakeSpotify(host);
-const saved = () => host.evaluate(() => JSON.parse(sessionStorage.getItem('popster.host.3')));
+const saved = () => host.evaluate(() => JSON.parse(sessionStorage.getItem('popster.host.4')));
 // The fake search answers with whatever the host is looking for.
 await host.exposeFunction('__song', (s) => { currentSong = s; });
 await host.addInitScript(() => {
   const set = Storage.prototype.setItem;
   Storage.prototype.setItem = function (k, v) {
-    if (k === 'popster.host.3') { const c = JSON.parse(v).game.current; if (c) window.__song(JSON.stringify(c)); }
+    if (k === 'popster.host.4') { const c = JSON.parse(v).game.current; if (c) window.__song(JSON.stringify(c)); }
     return set.call(this, k, v);
   };
   const parse = window.fetch;
   window.fetch = async (u, o) => { // Also covers a redraw, which is saved only afterwards.
     if (String(u).includes('/search?')) {
       const q = new URL(u).searchParams.get('q');
-      const { songs } = await import('/src/songs.ts');
+      const songs = (await import('/src/songs.ts')).packs.flatMap((p) => p.songs);
       const clean = (s) => s.replace(/["():*]/g, '').replace(/\s+/g, '').toLowerCase();
       const hit = songs.find((s) => clean(`track:${s.title}artist:${s.artist}`) === clean(q));
       await window.__song(JSON.stringify(hit));
@@ -137,7 +137,7 @@ console.log('login, room, two guests');
 
 const pages = { p1: host, p2: guests[0], p3: guests[1] };
 const playing = async () => {
-  await host.waitForFunction(() => JSON.parse(sessionStorage.getItem('popster.host.3')).game.ready);
+  await host.waitForFunction(() => JSON.parse(sessionStorage.getItem('popster.host.4')).game.ready);
   const { game } = await saved();
   const { timeline: t, current: { year } } = game;
   const gaps = [...t.keys(), t.length];
@@ -145,7 +145,7 @@ const playing = async () => {
   for (const p of Object.values(pages)) assert.ok(!(await p.textContent('#app')).includes(game.current.title), 'song leaked');
   return { game, page: pages[game.players[game.turn].id], right: gaps.find(fits), wrong: gaps.find((i) => !fits(i)) };
 };
-const phase = (want) => host.waitForFunction((w) => JSON.parse(sessionStorage.getItem('popster.host.3')).game.phase === w, want);
+const phase = (want) => host.waitForFunction((w) => JSON.parse(sessionStorage.getItem('popster.host.4')).game.phase === w, want);
 const pick = async (page, i) => { await page.click(`.gap[data-index="${i}"]`); await page.click('#place'); };
 
 // ---- One round to 1 point: the first player gets there, but the round goes on ----
@@ -225,8 +225,19 @@ const code2 = await openRoom(5, 5, false);
 await enter(guests[0], code2, 'Gustaf');
 await enter(guests[1], code2, 'Eve');
 await everyoneIn();
+await host.click('[data-pack=svenska]');
+await host.click('[data-pack=synth]');
+await host.click('[data-pack=blandat]');
+await host.waitForSelector('[data-pack=blandat][aria-pressed=false]');
+await guests[0].waitForFunction(() => /Svenska klassiker, Synth och elektroniskt/.test(document.querySelector('.status').textContent));
+await new Promise((r) => setTimeout(r, 400));
+await shot(host, '6a-packs');
 await host.click('#start');
 t = await playing();
+{
+  const names = await host.evaluate(async () => (await import('/src/songs.ts')).songsIn(['svenska', 'synth']).map((s) => s.title));
+  assert.ok(names.includes(t.game.current.title) && t.game.deck.every((s) => names.includes(s.title)), 'only the chosen packs');
+}
 assert.equal(await guests[0].locator('.gap').count(), 0, 'closed before the timer');
 await host.click('.gap');
 await shot(host, '6b-turn');

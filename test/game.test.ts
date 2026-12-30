@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import * as g from '../src/game';
 import { matches } from '../src/match';
-import { songs } from '../src/songs';
+import { packs, songsIn } from '../src/songs';
 import { pickTrack } from '../src/spotify';
 
 const song = (year: number) => ({ title: `Song ${year}`, artist: 'Someone', year });
@@ -194,14 +194,33 @@ test('the view for guests never leaks the current song', () => {
   expect(s.names.title).toBe('my secret guess');
   expect(JSON.stringify(g.publicView(s, 0))).not.toMatch(/1980|secret/);
 });
-test('song list is well formed', () => {
-  expect(songs.every((s) => s.year > 1950 && s.artist && s.title)).toBe(true);
-  expect(new Set(songs.map((s) => s.artist + s.title)).size).toBe(songs.length);
-  expect(songs.find((s) => s.title === 'Get Lucky')?.also).toContain('Pharrell Williams');
+test('song packs are well formed', () => {
+  for (const { id, songs } of packs) {
+    expect(songs.length, id).toBeGreaterThanOrEqual(50);
+    for (const s of songs) {
+      expect(s.year > 1950 && s.year <= 2026 && !!s.artist && !!s.title, JSON.stringify(s)).toBe(true);
+      expect(matches(s.title, [s.title]) && matches(s.artist, [s.artist]), s.title).toBe(true);
+    }
+    expect(new Set(songs.map((s) => s.artist + s.title)).size, id).toBe(songs.length);
+  }
+});
+test('a song has the same year in every pack, and mixes have no duplicates', () => {
+  const years = new Map<string, number>();
+  for (const s of packs.flatMap((p) => p.songs)) {
+    const key = `${s.artist}|${s.title}`.toLowerCase();
+    expect(years.get(key) ?? s.year, key).toBe(s.year);
+    years.set(key, s.year);
+  }
+  expect(songsIn(packs.map((p) => p.id))).toHaveLength(years.size);
+  expect(songsIn(['svenska']).every((s) => s.lang === 'sv-SE')).toBe(true);
 });
 test('picks the right artist and avoids live versions', () => {
   const t = (name: string, artist: string, uri: string) => ({ name, uri, artists: [{ name: artist }] });
   const s = { title: 'Halo', artist: 'Beyoncé', year: 2008 };
   expect(pickTrack(s, [t('Halo', 'Cover Band', '1'), t('Halo - Live', 'Beyoncé', '2'), t('Halo', 'Beyonce', '3')])).toBe('3');
   expect(pickTrack(s, [t('Halo', 'Cover Band', '1')])).toBe(null);
+  const live = { title: 'Live Tomorrow', artist: 'Laleh', year: 2005 };
+  expect(pickTrack(live, [t('Live Tomorrow - Live', 'Laleh', '1'), t('Live Tomorrow', 'Laleh', '2')])).toBe('2');
+  const marea = { title: "Marea (We've Lost Dancing)", artist: 'Fred again..', year: 2021 };
+  expect(pickTrack(marea, [t('Marea (we’ve lost dancing)', 'Fred again..', '1')])).toBe('1');
 });

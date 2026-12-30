@@ -2,10 +2,11 @@ import '@fontsource/spicy-rice';
 import { html, nothing, render, type TemplateResult } from 'lit-html';
 import QRCode from 'qrcode';
 import './style.css';
-import { garden, logo } from './flower';
+import { flower, garden, logo } from './flower';
 import { forgetRoom, Host, newRoom, savedRoom } from './host';
 import { silent } from './music';
 import { GuestNet, newRoomCode } from './net';
+import { packs } from './songs';
 import * as spotify from './spotify';
 import { Table } from './table';
 
@@ -129,7 +130,7 @@ async function openRoom(room: ReturnType<typeof newRoom>) {
 }
 
 function hostExtras(host: Host, qr: string) {
-  const { phase, players, open } = host.view;
+  const { phase, players, open, packs: chosen } = host.view;
   const { code, demo } = host.room;
   const invite = html`
     <div class="invite">
@@ -138,12 +139,20 @@ function hostExtras(host: Host, qr: string) {
     </div>`;
   const playing = phase !== 'lobby' && phase !== 'over';
   const listening = phase === 'guess' || phase === 'name' || phase === 'tiebreak';
+  const picker = html`
+    <fieldset class="packs">
+      <legend>Song packs</legend>
+      ${packs.map((p) => html`<button type="button" aria-pressed=${chosen.includes(p.id)} data-pack=${p.id}
+        @click=${() => host.togglePack(p.id)}>${flower(7)}<span>${p.name}<small>${p.songs.length} songs</small></span></button>`)}
+      <p>Pick one or mix several.</p>
+    </fieldset>`;
   const close = () => {
     if (confirm('Close the room for everyone?')) { forgetRoom(); location.assign(location.pathname); }
   };
   return html`
     ${host.netStatus ? html`<p class="error" role="status">${host.netStatus}</p>` : nothing}
     ${problem(host.audioError)}
+    ${playing ? nothing : picker}
     ${playing ? html`<details><summary>Invite more players</summary>${invite}</details>` : invite}
     ${playing ? nothing : html`<button id="start" ?disabled=${players.length < 2} @click=${() => host.start()}>
       ${players.length < 2 ? 'Waiting for players' : phase === 'over' ? 'Play again' : 'Start the game'}</button>`}

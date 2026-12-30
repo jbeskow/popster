@@ -7,6 +7,8 @@ export interface Song {
   year: number;
   /** Other artist names that count as right, such as a featured singer. */
   also?: string[];
+  /** For speech recognition, when it isn't English. */
+  lang?: string;
 }
 export interface Player { id: string; name: string; score: number; online: boolean }
 /** `guess` is null when it was said out loud, `correct` is null until someone has scored it. */
@@ -34,6 +36,8 @@ export interface Game {
   /** Changes with every drawn song, so late messages can't hit the wrong one. */
   round: number;
   target: number;
+  /** Ids of the song packs to play with. */
+  packs: string[];
   /** Seconds until a turn opens to everyone. 0 turns all-in off. */
   allIn: number;
   /** Title and artist are typed or spoken and checked here, not said out loud and scored by hand. */
@@ -61,6 +65,9 @@ export interface PublicView {
   turnId: string | null;
   round: number;
   target: number;
+  packs: string[];
+  /** Language to listen for, only while the song is being named. */
+  lang: string | null;
   allIn: number;
   checkNames: boolean;
   open: boolean;
@@ -76,9 +83,9 @@ export interface PublicView {
   result: Result | null;
 }
 
-export const createGame = (target: number, allIn = 0, checkNames = false): Game => ({
+export const createGame = (target: number, allIn = 0, checkNames = false, packs: string[] = []): Game => ({
   phase: 'lobby', players: [], timeline: [], deck: [], current: null, ready: false,
-  turn: 0, round: 0, target, allIn, checkNames, open: false, deadline: null, claims: {},
+  turn: 0, round: 0, target, packs, allIn, checkNames, open: false, deadline: null, claims: {},
   names: { title: '', artist: '' }, tied: null, answers: {}, winners: [], result: null,
 });
 
@@ -93,7 +100,7 @@ export function shuffle<T>(items: readonly T[], random = Math.random): T[] {
 
 /** Starts (or restarts) the game. The first card is dealt face up. */
 export function start(g: Game, songs: readonly Song[]): boolean {
-  if ((g.phase !== 'lobby' && g.phase !== 'over') || g.players.length < 2) return false;
+  if ((g.phase !== 'lobby' && g.phase !== 'over') || g.players.length < 2 || songs.length < 2) return false;
   g.players.forEach((p) => (p.score = 0));
   g.deck = shuffle(songs);
   g.timeline = [g.deck.pop()!];
@@ -284,7 +291,8 @@ function upNext(g: Game): PublicView['upNext'] {
 export const publicView = (g: Game, now: number): PublicView => ({
   phase: g.phase, players: g.players, timeline: g.timeline, ready: g.ready,
   turnId: g.phase === 'lobby' ? null : (g.players[g.turn]?.id ?? null),
-  round: g.round, target: g.target, allIn: g.allIn, checkNames: g.checkNames, open: g.open,
+  round: g.round, target: g.target, packs: g.packs,
+  lang: g.phase === 'name' ? (g.current?.lang ?? null) : null, allIn: g.allIn, checkNames: g.checkNames, open: g.open,
   remaining: g.deadline === null ? null : Math.max(0, g.deadline - now),
   claims: g.claims, tied: g.tied, answered: Object.keys(g.answers), winners: g.winners,
   lastRound: g.phase !== 'over' && !roundLeaders(g) && !g.tied && reachedTarget(g),
