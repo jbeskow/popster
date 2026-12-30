@@ -128,6 +128,39 @@ await host.goto(url);
 await shot(host, '1-home');
 await host.click('#host');
 await shot(host, '1b-login');
+{
+  // A host with their own Spotify app, on another device.
+  const other = await browser.newContext({ viewport: { width: 390, height: 844 }, permissions: ['clipboard-read', 'clipboard-write'] });
+  const page = await other.newPage();
+  await fakeSpotify(page);
+  const asked = [];
+  page.on('request', (r) => { if (r.url().includes('/authorize?')) asked.push(new URL(r.url()).searchParams); });
+  await page.goto(url);
+  await page.click('#host');
+  await page.click('#own summary');
+  await page.click('#own .copy button');
+  await page.waitForSelector('#own .copy button:has-text("Copied")');
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  await shot(page, '1c-own-app');
+  await page.fill('[name=client]', 'not an id');
+  await page.click('#own-login button');
+  assert.equal(asked.length, 0, 'a malformed id is stopped');
+  await page.fill('[name=client]', ` ${'a1'.repeat(16)} `);
+  await page.click('#own-login button');
+  await page.waitForSelector('#create');
+  assert.equal(asked[0].get('client_id'), 'a1'.repeat(16));
+  assert.equal(asked[0].get('redirect_uri'), copied, 'the copied address is the one we log in with');
+  // The built-in login goes back to the built-in app.
+  await page.evaluate(() => localStorage.removeItem('popster.spotify.token'));
+  await page.reload();
+  await page.click('#host');
+  assert.equal(await page.inputValue('[name=client]'), 'a1'.repeat(16), 'own id is remembered');
+  await page.click('#login button');
+  await page.waitForSelector('#create');
+  assert.notEqual(asked[1].get('client_id'), 'a1'.repeat(16));
+  await other.close();
+  console.log('own Spotify app: guide, copy, login');
+}
 await host.click('#login button');
 const code = await openRoom();
 const guests = [await device('Gustaf'), await device('Eve')];

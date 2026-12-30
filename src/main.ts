@@ -58,21 +58,58 @@ function home() {
     <button id="host" class="secondary" @click=${() => hostSetup()}>Host a game</button>`);
 }
 
+/** Shows "Copied", or selects the text where the browser won't let us copy. */
+async function copy(e: Event) {
+  const button = e.currentTarget as HTMLButtonElement;
+  const text = button.previousElementSibling!;
+  try {
+    await navigator.clipboard.writeText(text.textContent!);
+    button.textContent = 'Copied';
+    setTimeout(() => (button.textContent = 'Copy'), 2000);
+  } catch {
+    getSelection()?.selectAllChildren(text);
+  }
+}
+
+const copyable = (id: string, text: string) => html`
+  <span class="copy"><code id=${id}>${text}</code><button type="button" class="secondary" @click=${copy} aria-label="Copy ${text}">Copy</button></span>`;
+
+function ownApp(fail: (e: Error) => void) {
+  const submit = (e: Event) => { e.preventDefault(); spotify.login(field(e, 'client')).catch(fail); };
+  return html`
+    <details id="own" class="panel" ?open=${!spotify.builtInClient || spotify.ownClientId() !== ''}>
+      <summary>Not on the owner’s list? Use your own Spotify app</summary>
+      <p>It’s free with Spotify Premium and takes a few minutes. You do it once on each device you host from.</p>
+      <ol>
+        <li>Open the <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Spotify dashboard</a>. Log in with your Premium account and accept the terms.</li>
+        <li>Press <b>Create app</b>. Any name and description will do. Spotify allows one app per account, so if you already have one, open its settings instead.</li>
+        <li>Under <b>Redirect URIs</b>, paste this address and press <b>Add</b>. It has to match exactly.
+          ${copyable('redirect', spotify.redirectUri())}</li>
+        <li>If you’re asked which APIs you’ll use, tick <b>Web API</b> and <b>Web Playback SDK</b>. Then save.</li>
+        <li>Copy the app’s <b>Client ID</b> and paste it here. Leave the client secret where it is.
+          <form id="own-login" @submit=${submit}>
+            <label>Client ID <input name="client" value=${spotify.ownClientId()} required pattern="\\s*[0-9a-fA-F]{32}\\s*"
+              title="32 letters and numbers, from your app in the Spotify dashboard" autocomplete="off" autocapitalize="off" spellcheck="false" /></label>
+            <button>Log in with my app</button>
+          </form></li>
+      </ol>
+      <p class="hint">If Spotify says “Invalid redirect URI”, the address in step 3 is missing or wasn’t saved. To let friends host with your app, add them under User Management, up to five.</p>
+    </details>`;
+}
+
 function hostSetup(error = '') {
   const fail = (e: Error) => hostSetup(e.message);
   const back = html`<button class="link" @click=${home}>Back</button>`;
 
   if (!spotify.loggedIn()) {
     show(html`${small}${problem(error)}
-      <form id="login" class="panel" @submit=${(e: Event) => { e.preventDefault(); spotify.login(field(e, 'client')).catch(fail); }}>
-        <h2>Connect Spotify</h2>
-        <p>The music plays from this device. You need Spotify Premium, and Popster’s owner has to add your Spotify email first.</p>
-        <button>Log in to Spotify</button>
-        <details ?open=${!spotify.clientId()}><summary>Use your own Spotify app</summary>
-          <p>Create one in the <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Spotify dashboard</a> with this redirect URI: <code>${spotify.redirectUri()}</code></p>
-          <label>Client ID <input name="client" value=${spotify.clientId()} autocomplete="off" spellcheck="false" /></label>
-        </details>
-      </form>
+      ${spotify.builtInClient ? html`
+        <form id="login" class="panel" @submit=${(e: Event) => { e.preventDefault(); spotify.login('').catch(fail); }}>
+          <h2>Connect Spotify</h2>
+          <p>The music plays from this device. You need Spotify Premium, and Popster’s owner has to add your Spotify email first.</p>
+          <button>Log in to Spotify</button>
+        </form>` : nothing}
+      ${ownApp(fail)}
       <button id="demo" class="link" @click=${() => void openRoom(newRoom(newRoomCode(), 'Host', true))}>Try it without music</button>
       ${back}`);
     return;

@@ -194,3 +194,12 @@ button.link { font: 500 1rem system-ui, sans-serif; background: none; border: 0;
 .lives .petal { transition: transform .5s ease-in, opacity .5s; }
 .lives .lost .petal { transform: translateY(65%) scale(.35); }
 .lives .lost .flower { color: #b9a58c; --eye: #b9a58c; }
+
+#own summary { padding: 0; }
+#own ol { margin: 1rem 0 0; padding-left: 1.4rem; display: grid; gap: .9rem; }
+#own li::marker { font-family: var(--groovy); font-size: 1.2rem; }
+#own form { display: grid; gap: .7rem; margin-top: .6rem; }
+#own .hint { margin-top: 1rem; }
+.copy { display: flex; align-items: center; gap: .6rem; margin-top: .5rem; }
+.copy code { flex: 1; min-width: 0; }
+.copy button { flex: none; width: auto; font-size: 1.1rem; min-height: 2.75rem; padding: .3rem 1rem; }

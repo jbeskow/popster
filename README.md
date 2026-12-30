@@ -27,7 +27,8 @@ shared timeline.
 4. If someone other than the app owner hosts, add them under User Management.
 
 There is no client secret. The Client ID is public and built in from `.env`.
-To use another app, change it there, or paste it on the login screen.
+To use another app, change it there. A host can also use their own app: the login
+screen has a step-by-step guide.
 
 ## Run
 
