@@ -7,6 +7,9 @@ import type { PublicView } from './game';
 export type ToHost =
   | { t: 'hello'; token: string; name: string }
   | { t: 'place'; round: number; index: number }
+  | { t: 'name'; round: number; title: string; artist: string }
+  | { t: 'year'; round: number; year: number }
+  | { t: 'mic'; on: boolean }
   | { t: 'next'; round: number }
   | { t: 'ping' };
 export type ToGuest = { t: 'state'; you: string; view: PublicView } | { t: 'pong' };

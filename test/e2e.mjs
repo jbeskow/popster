@@ -19,6 +19,13 @@ const errors = [];
 const device = async (name) => {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await ctx.newPage();
+  page.setDefaultTimeout(12_000);
+  await page.addInitScript(() => { // Fake speech recognition that hears one phrase.
+    window.SpeechRecognition = class {
+      abort() {}
+      start() { setTimeout(() => { this.onresult({ results: [[{ transcript: window.heard }]] }); setTimeout(() => this.onend(), 200); }, 200); }
+    };
+  });
   page.on('pageerror', (e) => errors.push(`${name}: ${e}`));
   page.on('dialog', (d) => d.accept());
   return page;
@@ -43,7 +50,7 @@ async function fakeSpotify(page) {
   await page.route('https://sdk.scdn.co/spotify-player.js', (r) => r.fulfill({
     contentType: 'text/javascript',
     body: `window.Spotify = { Player: class { l = {}; addListener(e, f) { this.l[e] = f } activateElement() {}
-      n = 0; disconnect() {} async togglePlay() {}
+      n = 0; disconnect() {} async pause() { window.pauses = (window.pauses ?? 0) + 1 } async resume() { window.resumes = (window.resumes ?? 0) + 1 }
       connect() { setTimeout(() => this.l.ready({ device_id: 'dev' + ++this.n }), 50) } } };
       window.onSpotifyWebPlaybackSDKReady();`,
   }));
@@ -71,13 +78,13 @@ async function fakeSpotify(page) {
 const host = await device('host');
 let currentSong = '';
 await fakeSpotify(host);
-const saved = () => host.evaluate(() => JSON.parse(sessionStorage.getItem('popster.host')));
+const saved = () => host.evaluate(() => JSON.parse(sessionStorage.getItem('popster.host.2')));
 // The fake search answers with whatever the host is looking for.
 await host.exposeFunction('__song', (s) => { currentSong = s; });
 await host.addInitScript(() => {
   const set = Storage.prototype.setItem;
   Storage.prototype.setItem = function (k, v) {
-    if (k === 'popster.host') { const c = JSON.parse(v).game.current; if (c) window.__song(JSON.stringify(c)); }
+    if (k === 'popster.host.2') { const c = JSON.parse(v).game.current; if (c) window.__song(JSON.stringify(c)); }
     return set.call(this, k, v);
   };
   const parse = window.fetch;
@@ -93,92 +100,143 @@ await host.addInitScript(() => {
   };
 });
 
+const openRoom = async (target, allIn) => {
+  await host.fill('[name=name]', 'Hedda');
+  await host.fill('[name=target]', String(target));
+  await host.setChecked('[name=allin]', allIn > 0);
+  if (allIn) await host.fill('[name=seconds]', String(allIn));
+  if (allIn) await shot(host, '2-setup');
+  await host.click('#create button:not(.link)');
+  await host.waitForSelector('.invite');
+  return (await saved()).code;
+};
+const enter = async (page, code, name) => {
+  await page.goto('about:blank');
+  await page.goto(`${url}#join=${code}`);
+  await page.fill('[name=name]', name);
+  await page.click('#enter button');
+  await page.waitForSelector('.players');
+};
+const everyoneIn = () => host.waitForFunction(() =>
+  document.querySelectorAll('.players li:not(.offline)').length === 3, null, { timeout: 60_000 });
+
 // ---- Log in and open a room ----
 await host.goto(url);
 await shot(host, '1-home');
 await host.click('#host');
-await host.fill('#client', 'client123');
-await shot(host, '2-spotify');
+await host.fill('[name=client]', 'client123');
 await host.click('#login button');
-await host.fill('#name', 'Hedda');
-await host.fill('#target', '3');
-await host.click('#create button:not(.link)');
-await host.waitForSelector('.invite');
-const code = (await saved()).code;
-console.log('room open', code);
-
-const guests = [];
-for (const name of ['Gustaf', '<b>Eve</b>']) {
-  const p = await device(name);
-  await p.goto(`${url}#join=${code}`);
-  await p.fill('#name', name);
-  await p.click('#enter button');
-  await p.waitForSelector('.players');
-  guests.push(p);
-}
-await host.waitForFunction(() => document.querySelectorAll('.players li').length === 3);
-await shot(host, '3-lobby');
-console.log('two guests joined');
+const code = await openRoom(1, 0);
+const guests = [await device('Gustaf'), await device('Eve')];
+await enter(guests[0], code, 'Gustaf');
+await enter(guests[1], code, '<b>Eve</b>');
+await everyoneIn();
+console.log('login, room, two guests');
 
 const pages = { p1: host, p2: guests[0], p3: guests[1] };
-const turn = async (correct) => {
-  await host.waitForFunction(() => JSON.parse(sessionStorage.getItem('popster.host')).game.ready);
+const playing = async () => {
+  await host.waitForFunction(() => JSON.parse(sessionStorage.getItem('popster.host.2')).game.ready);
   const { game } = await saved();
-  const page = pages[game.players[game.turn].id];
-  const after = game.timeline.filter((s) => s.year <= game.current.year).length;
-  const wrong = [...game.timeline.keys(), game.timeline.length].find((i) =>
-    (game.timeline[i - 1]?.year ?? -1) > game.current.year || (game.timeline[i]?.year ?? 9999) < game.current.year);
-  await page.click(`.gap[data-index="${correct ? after : wrong}"]`);
-  for (const p of Object.values(pages)) assert.ok(!(await p.content()).includes(game.current.title.replace(/&/g, '&amp;') + '<'), 'song leaked');
-  return { page, game, commit: () => page.click('#place') };
+  const { timeline: t, current: { year } } = game;
+  const gaps = [...t.keys(), t.length];
+  const fits = (i) => (t[i - 1]?.year ?? 0) <= year && year <= (t[i]?.year ?? 9999);
+  for (const p of Object.values(pages)) assert.ok(!(await p.textContent('#app')).includes(game.current.title), 'song leaked');
+  return { game, page: pages[game.players[game.turn].id], right: gaps.find(fits), wrong: gaps.find((i) => !fits(i)) };
 };
+const phase = (want) => host.waitForFunction((w) => JSON.parse(sessionStorage.getItem('popster.host.2')).game.phase === w, want);
+const pick = async (page, i) => { await page.click(`.gap[data-index="${i}"]`); await page.click('#place'); };
 
-// ---- Turns ----
+// ---- One round to 1 point: the first player gets there, but the round goes on ----
 await host.click('#start');
-let t = await turn(true);
-await shot(t.page, '4-turn');
-await t.commit();
-await guests[1].waitForSelector('.right');
-assert.equal(await guests[1].locator('.card').count(), 2);
+let t = await playing();
+assert.equal(t.page, host);
+await pick(host, t.right);
+await phase('reveal');
+await guests[1].waitForFunction(() => /Last round/.test(document.querySelector('.status').textContent));
 assert.equal(searches, 2, 'missing song was replaced');
-console.log('correct placement reaches everyone; missing song replaced');
+console.log('target reached, round continues');
 
+// ---- Second player: speaks the title, corrects it by hand, names the wrong artist, misses ----
 await host.click('#next');
-t = await turn(false);
-await t.commit();
-await host.waitForSelector('.wrong');
-assert.equal(await host.locator('.card').count(), 2);
-await shot(guests[0], '5-missed');
-console.log('wrong placement adds nothing');
+t = await playing();
+assert.equal(t.page, guests[0]);
+await guests[0].evaluate((x) => { window.heard = x; }, 'something else entirely');
+await guests[0].click('.name:has(#title) .mic');
+await guests[0].waitForFunction(() => document.querySelector('#title').value === 'something else entirely');
+await host.waitForFunction(() => window.pauses === 1 && window.resumes === 1);
+await guests[0].fill('#title', t.game.current.title.toLowerCase());
+await guests[0].click('#artist');
+await guests[0].keyboard.type('Nobody', { delay: 20 });
+await guests[1].reload(); // Someone drops out and returns while this player is typing.
+await guests[1].click('#enter button');
+await guests[1].waitForSelector('.players');
+await everyoneIn();
+await guests[0].keyboard.type(' Special', { delay: 20 });
+assert.equal(await guests[0].inputValue('#artist'), 'Nobody Special');
+await shot(guests[0], '3-turn');
+await pick(guests[0], t.wrong);
+await phase('reveal');
+assert.deepEqual((await saved()).game.players.map((p) => p.score), [1, 0.5, 0]);
+await guests[0].waitForSelector('.details');
+await shot(guests[0], '4-reveal');
+console.log('speech with correction, half point, typing survives a rejoin');
 
-// ---- A guest reloads (as when a phone drops the page) and keeps the seat ----
-await guests[0].reload();
-await guests[0].click('#enter button');
-await guests[0].waitForSelector('.wrong');
-await host.waitForFunction(() => document.querySelectorAll('.players li:not(.offline)').length === 3);
-assert.equal((await saved()).game.players.length, 3);
-console.log('guest rejoined as the same player');
-
-// ---- The host reloads and everyone finds the room again ----
-const before = (await saved()).game;
+// ---- The host reloads, then the third player equalises ----
 await host.reload();
 await host.click('#resume');
-await host.waitForFunction(() => document.querySelectorAll('.players li:not(.offline)').length === 3, null, { timeout: 60_000 });
-assert.deepEqual((await saved()).game.timeline, before.timeline);
-console.log('host resumed, guests reconnected by themselves');
+await everyoneIn();
+await host.click('#next');
+t = await playing();
+assert.equal(t.page, guests[1]);
+await pick(guests[1], t.right);
+await phase('reveal');
+await guests[0].waitForFunction(() => /share the lead/.test(document.querySelector('.status').textContent));
+console.log('host resumed; tie');
 
-// ---- Play to the end ----
-while ((await saved()).game.phase !== 'over') {
-  if (await host.locator('#next').count()) await host.click('#next');
-  t = await turn(true);
-  await t.commit();
-  await host.waitForFunction(() => JSON.parse(sessionStorage.getItem('popster.host')).game.phase !== 'guess');
-}
-await guests[0].waitForFunction(() => /wins?!/.test(document.querySelector('.status').textContent));
+// ---- Tie-break, twice ----
+const tie = async (a, b) => {
+  t = await playing();
+  assert.equal(await guests[0].locator('#year').count(), 0, 'only tied players answer');
+  await host.fill('#year', String(t.game.current.year + a));
+  await host.click('#year-form button');
+  await guests[1].fill('#year', String(t.game.current.year + b));
+  if (!a) await shot(guests[1], '5-tiebreak');
+  await guests[1].click('#year-form button');
+};
+await host.click('#next');
+await tie(0, 0);
+await phase('reveal');
+await host.click('#next');
+await tie(-4, 1);
+await phase('over');
+await guests[1].waitForFunction(() => document.querySelector('.status').textContent.includes('You win!'));
 await shot(guests[0], '6-over');
-assert.ok(played.length > 5);
-assert.equal(notFound, 6, 'recovered from a lost device, before and after the host reload');
+console.log('tie-break settled by year');
+
+// ---- All-in ----
+await host.click('#close');
+await host.click('#host');
+const code2 = await openRoom(5, 5);
+await enter(guests[0], code2, 'Gustaf');
+await enter(guests[1], code2, 'Eve');
+await everyoneIn();
+await host.click('#start');
+t = await playing();
+assert.equal(await guests[0].locator('.gap').count(), 0, 'closed before the timer');
+await guests[0].waitForSelector('.gap:not(:disabled)');
+await guests[0].click(`.gap[data-index="${t.right}"]`);
+await guests[1].waitForSelector(`.gap.taken[data-index="${t.right}"]:disabled`);
+await shot(guests[1], '7-allin');
+await host.click('.gap:not(:disabled)'); // Two gaps, both taken: revealed at once.
+await phase('reveal');
+assert.equal((await saved()).game.players[1].score, 1);
+await host.click('#next');
+await playing();
+await phase('reveal'); // Nobody does anything: both timers run out.
+console.log('all-in: spots are exclusive, timers run');
+
 assert.deepEqual(errors, []);
-console.log('game over, no page errors');
+assert.equal(notFound, 9, 'recovered from a lost device each time the page loaded');
+console.log('no page errors');
 await browser.close();
 process.exit(0);

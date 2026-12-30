@@ -1,0 +1,239 @@
+import { html, nothing, render } from 'lit-html';
+import type { Named, PublicView, Song } from './game';
+import type { ToHost } from './net';
+import { canListen, listen } from './speech';
+
+type Field = 'title' | 'artist';
+
+interface Options {
+  isHost: boolean;
+  send(msg: ToHost): void;
+  /** Whatever this device needs below the timeline. */
+  extras(): unknown;
+}
+
+/** 1.5 becomes 1½. */
+const points = (n: number) => `${Math.floor(n) || (n % 1 ? '' : '0')}${n % 1 ? '½' : ''}`;
+
+/** What everyone sees during the game, on the host and on the players' phones. */
+export class Table {
+  private view!: PublicView;
+  private you: string | null = null;
+  private deadline: number | null = null;
+  private selected: number | null = null;
+  private draft = { title: '', artist: '' };
+  private listening: Field | null = null;
+  private stopListening = () => {};
+  private micProblem = '';
+
+  constructor(private root: HTMLElement, private options: Options) {
+    setInterval(() => { if (this.deadline !== null) this.draw(); }, 200);
+  }
+
+  /** A new state arrived. */
+  show(view: PublicView, you: string | null) {
+    if (view.round !== this.view?.round) {
+      this.selected = null;
+      this.draft = { title: '', artist: '' };
+      this.micProblem = '';
+    }
+    if (view.round !== this.view?.round || view.phase !== 'guess') this.stopListening();
+    this.view = view;
+    this.you = you;
+    this.deadline = view.remaining === null ? null : Date.now() + view.remaining;
+    this.draw();
+  }
+
+  private get myTurn() { return this.you !== null && this.view.turnId === this.you; }
+  private nameOf(id: string | null) { return this.view.players.find((p) => p.id === id)?.name ?? ''; }
+  private who(id: string | null) { return id !== null && id === this.you ? 'You' : this.nameOf(id); }
+  private list(ids: string[]) {
+    const names = ids.map((id, i) => (i > 0 && id === this.you ? 'you' : this.who(id)));
+    return names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+  }
+
+  draw() {
+    const v = this.view;
+    const { isHost, send } = this.options;
+    const guessing = v.phase === 'guess' && v.ready;
+    const mayPlace = guessing && this.you !== null && !(this.you in v.claims) && (v.open || this.myTurn);
+    const mayGoOn = v.phase === 'reveal' && (isHost || this.myTurn || !!v.tied?.includes(this.you ?? ''));
+    render(html`
+      <h1 class="logo small">Popster</h1>
+      <ul class="players" aria-label="Scores">${v.players.map((p) => html`
+        <li class="${this.isActive(p.id) ? 'turn' : ''} ${p.online ? '' : 'offline'}">
+          <span>${p.name}${p.id === this.you ? ' (you)' : ''}${p.online ? '' : ', offline'}</span>
+          <b>${points(p.score)}</b></li>`)}
+      </ul>
+      <div class="status" role="status">${this.headline()}</div>
+      ${guessing ? this.timer() : nothing}
+      ${mayGoOn ? html`<button id="next" @click=${() => send({ t: 'next', round: v.round })}>
+        ${v.tied ? (v.result?.years.length ? 'Next tie-break song' : 'Start the tie-break') : 'Next song'}</button>` : nothing}
+      ${guessing && this.myTurn ? this.nameForm() : nothing}
+      ${v.phase === 'tiebreak' ? this.yearForm() : nothing}
+      ${v.timeline.length ? this.timeline(mayPlace) : nothing}
+      ${mayPlace && !v.open ? html`<div class="confirm">
+        <button id="place" ?disabled=${this.selected === null} @click=${() => this.place(this.selected!)}>
+          ${this.selected === null ? 'Pick a spot' : 'Place it here'}</button></div>` : nothing}
+      ${this.options.extras()}`, this.root);
+  }
+
+  private isActive(id: string) {
+    const v = this.view;
+    if (v.phase === 'over') return v.winners.includes(id);
+    return v.tied ? v.tied.includes(id) : id === v.turnId || (v.open && v.phase === 'guess');
+  }
+
+  private place(index: number) {
+    this.options.send({ t: 'place', round: this.view.round, index });
+  }
+
+  // ---------- Headline ----------
+
+  private headline() {
+    const v = this.view;
+    const last = v.lastRound ? html`<p class="note">Last round: everyone finishes their turn.</p>` : nothing;
+    if (v.phase === 'lobby') return html`<h2>Waiting to start</h2>
+      <p>First to ${v.target} ${v.target === 1 ? 'point' : 'points'} wins, once the round is finished.</p>`;
+    if (v.phase === 'guess') {
+      if (!v.ready) return html`<h2>Finding a song…</h2>${last}`;
+      if (v.open) return this.you !== null && this.you in v.claims
+        ? html`<h2>You’re in</h2><p>Waiting for the others.</p>${last}`
+        : html`<h2>All in!</h2><p>${this.you ? 'Tap a free spot to take it. No changing your mind.' : 'Anyone can take a spot.'}</p>${last}`;
+      return this.myTurn ? html`<h2>Your turn</h2><p>When did this song come out?</p>${last}`
+        : html`<h2>${this.nameOf(v.turnId)} is listening</h2><p>Where would you put it?</p>${last}`;
+    }
+    if (v.phase === 'tiebreak') return html`<h2>Tie-break</h2>
+      <p>${this.list(v.tied ?? [])}: which year is it? Closest wins.</p>`;
+    if (v.phase === 'over') return html`<h2>${this.winnerLine()}</h2>${this.answer()}`;
+
+    const right = v.result?.placements.filter((p) => p.correct).map((p) => p.playerId) ?? [];
+    const title = v.result?.years.length ? 'Still a tie'
+      : right.length ? `${this.list(right)} got it right`
+      : v.result?.placements.length === 1 ? `${this.who(v.result.placements[0].playerId)} missed` : 'Nobody got it';
+    return html`<h2 class=${right.length ? 'right' : 'wrong'}>${title}</h2>${this.answer()}
+      ${v.tied && !v.result?.years.length ? html`<p class="note">${this.list(v.tied)} share the lead.</p>` : last}`;
+  }
+
+  private winnerLine() {
+    const { winners } = this.view;
+    const plural = winners.length > 1 || winners[0] === this.you;
+    return `${this.list(winners)} ${plural ? 'win' : 'wins'}!`;
+  }
+
+  private answer() {
+    const r = this.view.result;
+    if (!r) return nothing;
+    const named = (n: Named | null, what: string) => n ? html`
+      <li class=${n.correct ? 'right' : 'wrong'}>${what} “${n.guess}”: ${n.correct ? 'right, +½' : 'no'}</li>` : nothing;
+    return html`<p class="answer"><b>${r.song.year}</b> ${r.song.title}, ${r.song.artist}</p>
+      ${r.title || r.artist ? html`<ul class="details">${named(r.title, 'Title')}${named(r.artist, 'Artist')}</ul>` : nothing}
+      ${r.years.length ? html`<ul class="details">${r.years.map((y) =>
+        html`<li>${this.who(y.playerId)}: ${y.year}, ${y.year === r.song.year ? 'exact' : `${Math.abs(y.year - r.song.year)} off`}</li>`)}</ul>` : nothing}`;
+  }
+
+  private timer() {
+    if (this.deadline === null) return nothing;
+    const left = Math.max(0, this.deadline - Date.now());
+    const { allIn, open } = this.view;
+    return html`<div class="timer ${left < 5500 ? 'soon' : ''}">
+      <b>${Math.ceil(left / 1000)}</b><span>${open ? 'until the answer' : 'until all-in'}</span>
+      <i style="transform: scaleX(${Math.min(1, left / (allIn * 1000))})"></i></div>`;
+  }
+
+  // ---------- Title and artist ----------
+
+  private setName(field: Field, text: string) {
+    this.draft[field] = text;
+    this.options.send({ t: 'name', round: this.view.round, ...this.draft });
+  }
+
+  private toggleMic(field: Field) {
+    if (this.listening === field) { this.stopListening(); return; }
+    this.stopListening();
+    this.listening = field;
+    this.micProblem = '';
+    this.options.send({ t: 'mic', on: true });
+    this.stopListening = listen(
+      (text) => { this.setName(field, text); this.draw(); },
+      (problem) => {
+        this.listening = null;
+        this.stopListening = () => {};
+        this.micProblem = problem;
+        this.options.send({ t: 'mic', on: false });
+        this.draw();
+      });
+    this.draw();
+  }
+
+  private nameForm() {
+    const input = (field: Field, label: string) => html`
+      <div class="name">
+        <label>${label} <input id=${field} maxlength="100" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"
+          .value=${this.draft[field]}
+          @input=${(e: Event) => {
+            if (this.listening) this.stopListening();
+            this.setName(field, (e.target as HTMLInputElement).value);
+          }} /></label>
+        ${canListen ? html`<button type="button" class="mic" aria-pressed=${this.listening === field}
+          aria-label="Say the ${field}" @click=${() => this.toggleMic(field)}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg>
+        </button>` : nothing}
+      </div>`;
+    return html`<form class="panel names" @submit=${(e: Event) => {
+      e.preventDefault();
+      (document.activeElement as HTMLElement | null)?.blur();
+    }}>
+      <p>Know it? ½ point each.</p>
+      ${input('title', 'Title')}${input('artist', 'Artist')}
+      ${this.listening ? html`<p class="hint" role="status">Listening…</p>` : nothing}
+      ${this.micProblem ? html`<p class="hint wrong" role="alert">${this.micProblem}</p>` : nothing}
+      <button hidden></button>
+    </form>`;
+  }
+
+  // ---------- Tie-break ----------
+
+  private yearForm() {
+    const v = this.view;
+    if (!v.ready) return html`<p>Finding a song…</p>`;
+    const waiting = (v.tied ?? []).filter((id) => !v.answered.includes(id));
+    if (!this.you || !waiting.includes(this.you))
+      return html`<p>Waiting for ${this.list(waiting)}.</p>`;
+    return html`<form class="panel" id="year-form" @submit=${(e: Event) => {
+      e.preventDefault();
+      const year = Number(new FormData(e.target as HTMLFormElement).get('year'));
+      this.options.send({ t: 'year', round: v.round, year });
+    }}>
+      <label>Year <input id="year" name="year" class="code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4"
+        title="Four digits" autocomplete="off" required /></label>
+      <button>Lock in</button>
+    </form>`;
+  }
+
+  // ---------- Timeline ----------
+
+  private timeline(mayPlace: boolean) {
+    const v = this.view;
+    const label = (i: number) => {
+      const a = v.timeline[i - 1]?.year, b = v.timeline[i]?.year;
+      if (a === undefined) return `${b} or earlier`;
+      if (b === undefined) return `${a} or later`;
+      return a === b ? `${a}` : `${a} to ${b}`;
+    };
+    const owner = (i: number) => Object.keys(v.claims).find((id) => v.claims[id] === i);
+    const tap = (i: number) => { if (v.open) this.place(i); else { this.selected = i; this.draw(); } };
+    const gap = (i: number) => {
+      if (v.phase !== 'guess' || !v.ready || !(mayPlace || v.open)) return nothing;
+      const taken = owner(i);
+      return html`<li><button class="gap ${taken ? 'taken' : ''}" data-index=${i} ?disabled=${!!taken || !mayPlace}
+        aria-pressed=${!v.open && this.selected === i} @click=${() => tap(i)}>
+        ${label(i)}${taken ? html`: <b>${this.who(taken)}</b>` : nothing}</button></li>`;
+    };
+    const isNew = (s: Song) => v.result?.placements.some((p) => p.correct)
+      && v.result.song.title === s.title && v.result.song.artist === s.artist;
+    return html`<ol class="timeline" aria-label="Timeline">${gap(0)}${v.timeline.map((s, i) => html`
+      <li class="card d${Math.floor(s.year / 10) % 10} ${isNew(s) ? 'new' : ''}">
+        <b>${s.year}</b><span>${s.title}<small>${s.artist}</small></span></li>${gap(i + 1)}`)}</ol>`;
+  }
+}

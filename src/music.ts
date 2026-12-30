@@ -10,7 +10,7 @@ export interface MusicProvider {
   /** Resolves a song to a playable id, or throws SongNotFound. */
   load(song: Song): Promise<string>;
   play(id: string): Promise<void>;
-  toggle(): Promise<void>;
+  setPaused(paused: boolean): Promise<void>;
 }
 
 /** Makes no sound. For trying the multiplayer part without Spotify. */
@@ -19,5 +19,5 @@ export const silent: MusicProvider = {
   async connect() {},
   load: async (song) => song.title,
   async play() {},
-  async toggle() {},
+  async setPaused() {},
 };

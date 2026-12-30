@@ -68,3 +68,26 @@ summary { padding: .6rem 0; cursor: pointer; font-weight: 600; }
   .new { animation: drop .45s cubic-bezier(.2, .9, .3, 1.2); }
   @keyframes drop { from { transform: scale(1.12) rotate(-2deg); } }
 }
+
+.check { display: flex; align-items: center; gap: .6rem; min-height: 2.75rem; }
+.check input { width: 1.4rem; height: 1.4rem; flex: none; accent-color: var(--ink); }
+.note { font-weight: 600; margin-top: .3rem; }
+.details { list-style: none; padding: 0; font-weight: 600; overflow-wrap: anywhere; }
+.panel .wrong { margin: 0; }
+
+.timer { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: .6rem; overflow: hidden; padding: .5rem 1rem .8rem; border-radius: 10px; background: var(--ink); color: var(--paper); }
+.timer b { font: 400 1.7rem/1 'Bowlby One', Impact, sans-serif; min-width: 2.2ch; font-variant-numeric: tabular-nums; }
+.timer i { position: absolute; inset: auto 0 0; height: .35rem; background: #ff9d5c; transform-origin: left; }
+.timer.soon { background: var(--alarm); }
+.timer.soon i { background: var(--paper); }
+
+.names { gap: .6rem; padding: 1rem; }
+.name { display: flex; align-items: end; gap: .5rem; }
+.name label { flex: 1; min-width: 0; }
+.names .hint { margin: 0; }
+.mic { width: 3.2rem; height: 3.2rem; padding: 0; flex: none; background: transparent; color: var(--ink); display: grid; place-items: center; }
+.mic svg { width: 1.5rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.mic rect { fill: currentColor; stroke: none; }
+.mic[aria-pressed='true'] { background: var(--alarm); border-color: var(--alarm); color: var(--paper); }
+.gap:disabled { opacity: 1; border-color: #8a6f20; }
+.gap.taken { background: var(--ink); color: var(--paper); border-style: solid; border-color: var(--ink); }

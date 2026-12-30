@@ -220,5 +220,5 @@ export class SpotifyMusic implements MusicProvider {
     return `Spotify can’t find the player in this browser. Press “Replay song”, or reload and resume. (Popster ${listed}; devices: ${names})`;
   }
 
-  async toggle() { await this.player?.togglePlay(); }
+  async setPaused(paused: boolean) { await (paused ? this.player?.pause() : this.player?.resume()); }
 }

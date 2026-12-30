@@ -2,7 +2,15 @@
 
 Proof of concept of a multiplayer music game. One device is the host: it plays
 songs from Spotify and runs the game. Players take turns placing the song on a
-shared timeline. Right spot: one point, and the song joins the timeline.
+shared timeline.
+
+- **Right spot:** 1 point, and the song joins the timeline.
+- **Title and artist:** ½ point each for the player whose turn it is, typed or
+  spoken. Small spelling mistakes are fine. Counts even if the spot was wrong.
+- **All-in (optional):** if the player hasn't placed the song in time, everyone
+  gets as long again to take a spot. One each, first come, first served.
+- **Winning:** the round is always finished first. If the leaders are level, they
+  each enter the year of a new song, and the closest wins.
 
 ## Set up Spotify
 
@@ -45,7 +53,10 @@ To use your own broker, run `npx peerjs --port 9000` and set `VITE_PEER_HOST`,
 - `src/net.ts` PeerJS links and reconnecting
 - `src/spotify.ts` login, search, playback (`src/music.ts` is the interface)
 - `src/songs.ts` songs and years. Edit this to change the music
-- `src/main.ts` screens
+- `src/match.ts` forgiving title and artist check
+- `src/speech.ts` speech recognition (runs in the browser, which may send audio to Google or Apple)
+- `src/table.ts` the game screen
+- `src/main.ts` start, setup and join screens
 
 `npm test` checks the rules. `npm run e2e` plays a full game in three browsers
 with a fake Spotify (needs Playwright).

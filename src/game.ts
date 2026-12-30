@@ -1,9 +1,25 @@
 // Pure game rules. Only the host runs these; guests just see a PublicView.
+import { matches } from './match';
 
-export interface Song { title: string; artist: string; year: number }
+export interface Song {
+  title: string;
+  artist: string;
+  year: number;
+  /** Other artist names that count as right, such as a featured singer. */
+  also?: string[];
+}
 export interface Player { id: string; name: string; score: number; online: boolean }
-export interface Result { song: Song; correct: boolean; playerId: string }
-export type Phase = 'lobby' | 'guess' | 'reveal' | 'over';
+export interface Named { guess: string; correct: boolean }
+export interface Result {
+  song: Song;
+  placements: { playerId: string; index: number; correct: boolean }[];
+  /** What the player whose turn it was called the song. */
+  title: Named | null;
+  artist: Named | null;
+  /** Tie-break answers, best first. */
+  years: { playerId: string; year: number }[];
+}
+export type Phase = 'lobby' | 'guess' | 'tiebreak' | 'reveal' | 'over';
 
 export interface Game {
   phase: Phase;
@@ -11,16 +27,29 @@ export interface Game {
   timeline: Song[];
   deck: Song[];
   current: Song | null;
-  /** True once the current song is audible. Placing is blocked until then. */
+  /** True once the current song is audible. Nobody can answer until then. */
   ready: boolean;
   turn: number;
   /** Changes with every drawn song, so late messages can't hit the wrong one. */
   round: number;
   target: number;
+  /** Seconds until a turn opens to everyone. 0 turns all-in off. */
+  allIn: number;
+  /** All-in: anyone may take a spot. */
+  open: boolean;
+  /** When the timer runs out, in the host's clock. */
+  deadline: number | null;
+  /** Player id to the gap they took, in the order they took them. */
+  claims: Record<string, number>;
+  names: { title: string; artist: string };
+  /** Players who share the lead after the last round, and settle it by year. */
+  tied: string[] | null;
+  answers: Record<string, number>;
+  winners: string[];
   result: Result | null;
 }
 
-/** What guests receive. Never contains the current song or the deck. */
+/** What guests receive. Never contains the current song, the deck or tie-break answers. */
 export interface PublicView {
   phase: Phase;
   players: Player[];
@@ -29,12 +58,22 @@ export interface PublicView {
   turnId: string | null;
   round: number;
   target: number;
+  allIn: number;
+  open: boolean;
+  /** Milliseconds left. Relative, because clocks differ between devices. */
+  remaining: number | null;
+  claims: Record<string, number>;
+  tied: string[] | null;
+  answered: string[];
+  winners: string[];
+  lastRound: boolean;
   result: Result | null;
 }
 
-export const createGame = (target: number): Game => ({
-  phase: 'lobby', players: [], timeline: [], deck: [], current: null,
-  ready: false, turn: 0, round: 0, target, result: null,
+export const createGame = (target: number, allIn = 0): Game => ({
+  phase: 'lobby', players: [], timeline: [], deck: [], current: null, ready: false,
+  turn: 0, round: 0, target, allIn, open: false, deadline: null, claims: {},
+  names: { title: '', artist: '' }, tied: null, answers: {}, winners: [], result: null,
 });
 
 export function shuffle<T>(items: readonly T[], random = Math.random): T[] {
@@ -48,22 +87,44 @@ export function shuffle<T>(items: readonly T[], random = Math.random): T[] {
 
 /** Starts (or restarts) the game. The first card is dealt face up. */
 export function start(g: Game, songs: readonly Song[]): boolean {
-  if (g.phase === 'guess' || g.phase === 'reveal' || g.players.length < 2) return false;
+  if ((g.phase !== 'lobby' && g.phase !== 'over') || g.players.length < 2) return false;
   g.players.forEach((p) => (p.score = 0));
   g.deck = shuffle(songs);
   g.timeline = [g.deck.pop()!];
   g.turn = 0;
-  g.result = null;
+  g.tied = null;
+  g.winners = [];
   draw(g);
   return true;
 }
 
-/** Draws a new song for whoever's turn it is. Ends the game on an empty deck. */
+/** Draws a new song for the current turn or tie-break. An empty deck ends the game. */
 export function draw(g: Game): void {
   g.current = g.deck.pop() ?? null;
   g.ready = false;
+  g.open = false;
+  g.deadline = null;
+  g.claims = {};
+  g.names = { title: '', artist: '' };
+  g.answers = {};
+  g.result = null;
   g.round++;
-  g.phase = g.current ? 'guess' : 'over';
+  if (g.current) g.phase = g.tied ? 'tiebreak' : 'guess';
+  else finish(g, g.tied ?? leaders(g));
+}
+
+/** The song is audible: answers count from now, and the clock starts. */
+export function setReady(g: Game, now: number): void {
+  g.ready = true;
+  g.deadline = g.phase === 'guess' && g.allIn > 0 ? now + g.allIn * 1000 : null;
+}
+
+/** The timer ran out: first the turn opens to all, then the song is revealed. */
+export function expire(g: Game, now: number): void {
+  if (g.phase !== 'guess' || g.deadline === null || now < g.deadline) return;
+  if (g.open) { reveal(g); return; }
+  g.open = true;
+  g.deadline = now + g.allIn * 1000;
 }
 
 /** `index` is the gap: 0 is before the first card, timeline.length after the last. */
@@ -73,36 +134,124 @@ export function fits(timeline: readonly Song[], year: number, index: number): bo
   return before <= year && year <= after;
 }
 
+/** Takes a gap. Normally that settles the turn; in all-in, each gap goes to one player. */
 export function place(g: Game, playerId: string, round: number, index: number): boolean {
-  const player = g.players[g.turn];
-  if (g.phase !== 'guess' || !g.ready || !g.current || g.round !== round) return false;
-  if (player?.id !== playerId) return false;
+  if (g.phase !== 'guess' || !g.ready || g.round !== round) return false;
   if (!Number.isInteger(index) || index < 0 || index > g.timeline.length) return false;
-
-  const correct = fits(g.timeline, g.current.year, index);
-  if (correct) {
-    player.score++;
-    g.timeline.splice(index, 0, g.current);
-  }
-  g.result = { song: g.current, correct, playerId };
-  g.current = null;
-  g.phase = player.score >= g.target ? 'over' : 'reveal';
+  if (!g.players.some((p) => p.id === playerId)) return false;
+  if (!g.open && g.players[g.turn].id !== playerId) return false;
+  if (playerId in g.claims || Object.values(g.claims).includes(index)) return false;
+  g.claims[playerId] = index;
+  if (!g.open) reveal(g);
+  else settle(g);
   return true;
 }
 
-/** Moves on to the next player who is online. */
-export function next(g: Game): void {
-  if (g.phase !== 'reveal' && g.phase !== 'guess') return;
+/** Title and artist, sent as the player types. Checked when the song is revealed. */
+export function name(g: Game, playerId: string, round: number, title: string, artist: string): void {
+  if (g.phase !== 'guess' || g.round !== round || g.players[g.turn].id !== playerId) return;
+  g.names = { title: String(title).trim().slice(0, 100), artist: String(artist).trim().slice(0, 100) };
+}
+
+/** A tie-break answer. */
+export function answerYear(g: Game, playerId: string, round: number, year: number): boolean {
+  if (g.phase !== 'tiebreak' || !g.ready || g.round !== round || !g.tied?.includes(playerId)) return false;
+  if (!Number.isInteger(year) || year < 1000 || year > 9999 || playerId in g.answers) return false;
+  g.answers[playerId] = year;
+  settle(g);
+  return true;
+}
+
+/** Reveals the song if there is nobody left to wait for. */
+export function settle(g: Game): void {
+  const waiting = (ids: string[], done: object) =>
+    ids.some((id) => !(id in done) && g.players.find((p) => p.id === id)?.online);
+  if (g.phase === 'guess' && g.open) {
+    const full = Object.keys(g.claims).length > g.timeline.length;
+    if (full || !waiting(g.players.map((p) => p.id), g.claims)) reveal(g);
+  } else if (g.phase === 'tiebreak' && Object.keys(g.answers).length > 0 && !waiting(g.tied!, g.answers)) {
+    revealTiebreak(g);
+  }
+}
+
+function reveal(g: Game): void {
+  const song = g.current!;
+  const placements = Object.entries(g.claims).map(([playerId, index]) =>
+    ({ playerId, index, correct: fits(g.timeline, song.year, index) }));
+  const named = (guess: string, answers: string[]): Named | null =>
+    guess ? { guess, correct: matches(guess, answers) } : null;
+  const title = named(g.names.title, [song.title]);
+  const artist = named(g.names.artist, [song.artist, ...(song.also ?? [])]);
+
+  for (const p of g.players) if (placements.some((c) => c.correct && c.playerId === p.id)) p.score++;
+  if (title?.correct) g.players[g.turn].score += 0.5;
+  if (artist?.correct) g.players[g.turn].score += 0.5;
+  const right = placements.find((c) => c.correct);
+  if (right) g.timeline.splice(right.index, 0, song);
+
+  g.result = { song, placements, title, artist, years: [] };
+  g.current = null;
+  g.deadline = null;
+  g.phase = 'reveal';
+  endOfRound(g);
+}
+
+function revealTiebreak(g: Game): void {
+  const song = g.current!;
+  const off = (year: number) => Math.abs(year - song.year);
+  const years = Object.entries(g.answers).map(([playerId, year]) => ({ playerId, year }))
+    .sort((a, b) => off(a.year) - off(b.year));
+  g.result = { song, placements: [], title: null, artist: null, years };
+  g.current = null;
+  const best = years.filter((y) => off(y.year) === off(years[0].year)).map((y) => y.playerId);
+  if (best.length === 1) finish(g, best);
+  else { g.tied = best; g.phase = 'reveal'; }
+}
+
+const leaders = (g: Game): string[] => {
+  const best = Math.max(...g.players.map((p) => p.score));
+  return g.players.filter((p) => p.score === best).map((p) => p.id);
+};
+const reachedTarget = (g: Game) => g.players.some((p) => p.score >= g.target);
+
+function finish(g: Game, winners: string[]): void {
+  g.winners = winners;
+  g.phase = 'over';
+}
+
+/** The next player who is online. Not after the current one means a new round. */
+function nextTurn(g: Game): number {
   const n = g.players.length;
   let turn = (g.turn + 1) % n;
   for (let i = 0; i < n && !g.players[turn].online; i++) turn = (turn + 1) % n;
-  g.turn = turn;
-  g.result = null;
+  return turn;
+}
+
+/** Only once everyone has had their turn can the game be won, or go to a tie-break. */
+function endOfRound(g: Game): void {
+  if (g.tied || nextTurn(g) > g.turn || !reachedTarget(g)) return;
+  const best = leaders(g);
+  if (best.length === 1) finish(g, best);
+  else g.tied = best;
+}
+
+/** Moves on: next turn or next tie-break song. During a turn this skips it. */
+export function next(g: Game): void {
+  if (g.phase === 'guess') endOfRound(g);
+  else if (g.phase === 'tiebreak') {
+    // Skipped, so only those who did answer are in the running.
+    if (Object.keys(g.answers).length > 0) { revealTiebreak(g); return; }
+  } else if (g.phase !== 'reveal') return;
+  if ((g.phase as Phase) === 'over') { g.current = null; g.deadline = null; g.result = null; return; }
+  if (!g.tied) g.turn = nextTurn(g);
   draw(g);
 }
 
-export const publicView = (g: Game): PublicView => ({
+export const publicView = (g: Game, now: number): PublicView => ({
   phase: g.phase, players: g.players, timeline: g.timeline, ready: g.ready,
   turnId: g.phase === 'lobby' ? null : (g.players[g.turn]?.id ?? null),
-  round: g.round, target: g.target, result: g.result,
+  round: g.round, target: g.target, allIn: g.allIn, open: g.open,
+  remaining: g.deadline === null ? null : Math.max(0, g.deadline - now),
+  claims: g.claims, tied: g.tied, answered: Object.keys(g.answers), winners: g.winners,
+  lastRound: g.phase !== 'over' && !g.tied && reachedTarget(g), result: g.result,
 });

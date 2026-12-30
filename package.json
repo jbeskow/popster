@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@fontsource/bowlby-one": "^6.0.0",
+    "lit-html": "^3.3.3",
     "peerjs": "^1.5.5",
     "qrcode": "^1.5.4"
   },
