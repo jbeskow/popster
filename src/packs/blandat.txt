@@ -1,77 +1,201 @@
+1956|Elvis Presley|Hound Dog|Elvis
+1956|Johnny Cash|I Walk the Line
 1957|Elvis Presley|Jailhouse Rock|Elvis
+1957|Buddy Holly|Peggy Sue
+1957|Jerry Lee Lewis|Great Balls of Fire
 1958|Chuck Berry|Johnny B. Goode
+1959|Ray Charles|What'd I Say
+1960|Roy Orbison|Only the Lonely
 1961|Ben E. King|Stand by Me
+1962|Booker T. & the M.G.'s|Green Onions
 1963|The Beatles|I Want to Hold Your Hand
+1963|Johnny Cash|Ring of Fire
+1963|The Ronettes|Be My Baby
+1964|Roy Orbison|Oh, Pretty Woman
+1964|The Animals|The House of the Rising Sun
+1964|The Supremes|Baby Love
 1965|The Rolling Stones|(I Can't Get No) Satisfaction
+1965|Bob Dylan|Like a Rolling Stone
+1965|The Byrds|Mr. Tambourine Man
+1965|The Mamas & The Papas|California Dreamin'
+1965|Nancy Sinatra|These Boots Are Made for Walkin'
 1966|The Beach Boys|Good Vibrations
+1966|The Monkees|I'm a Believer
+1966|The Rolling Stones|Paint It, Black
 1967|Aretha Franklin|Respect
+1967|The Doors|Light My Fire
+1967|Van Morrison|Brown Eyed Girl
 1968|Marvin Gaye|I Heard It Through the Grapevine
+1968|Otis Redding|(Sittin' On) The Dock of the Bay
+1968|The Beatles|Hey Jude
 1969|Creedence Clearwater Revival|Bad Moon Rising|CCR
+1969|David Bowie|Space Oddity
+1969|Neil Diamond|Sweet Caroline
 1970|Simon & Garfunkel|Bridge Over Troubled Water
+1970|Edwin Starr|War
+1970|Mungo Jerry|In the Summertime
 1971|John Lennon|Imagine
+1971|Don McLean|American Pie
+1971|John Denver|Take Me Home, Country Roads
 1972|Stevie Wonder|Superstition
+1972|Elton John|Rocket Man
+1972|Lou Reed|Walk on the Wild Side
+1972|The Temptations|Papa Was a Rollin' Stone
 1973|Dolly Parton|Jolene
+1973|Marvin Gaye|Let's Get It On
+1973|Stevie Wonder|Higher Ground
 1974|ABBA|Waterloo
+1974|Carl Douglas|Kung Fu Fighting
 1975|Queen|Bohemian Rhapsody
+1975|ABBA|Mamma Mia
+1975|David Bowie|Fame
 1976|ABBA|Dancing Queen
+1976|Stevie Wonder|Sir Duke
+1976|Wild Cherry|Play That Funky Music
 1977|Bee Gees|Stayin' Alive
 1977|Fleetwood Mac|Dreams
+1977|David Bowie|"Heroes"
 1978|Gloria Gaynor|I Will Survive
+1978|Dire Straits|Sultans of Swing
+1978|Kate Bush|Wuthering Heights
 1979|The Clash|London Calling
+1979|Pink Floyd|Another Brick in the Wall, Pt. 2
+1979|The Police|Message in a Bottle
 1980|AC/DC|Back In Black
+1980|ABBA|The Winner Takes It All
+1980|Blondie|Call Me
+1980|Dolly Parton|9 to 5
+1980|Queen|Another One Bites the Dust
 1981|Soft Cell|Tainted Love
+1981|Phil Collins|In the Air Tonight
+1981|Queen|Under Pressure|David Bowie
 1982|TOTO|Africa
+1982|Culture Club|Do You Really Want to Hurt Me
+1982|Dexys Midnight Runners|Come On Eileen
+1982|Marvin Gaye|Sexual Healing
 1983|Eurythmics|Sweet Dreams (Are Made of This)
+1983|David Bowie|Let's Dance
+1983|UB40|Red Red Wine
 1984|Wham!|Wake Me Up Before You Go-Go
+1984|Madonna|Like a Virgin
+1984|Prince|When Doves Cry
+1984|Queen|Radio Ga Ga
+1984|Tina Turner|What's Love Got to Do with It
 1985|Tears For Fears|Everybody Wants To Rule The World
+1985|Dire Straits|Money for Nothing
+1985|Simple Minds|Don't You (Forget About Me)
+1985|Falco|Rock Me Amadeus
 1986|Europe|The Final Countdown
+1986|Paul Simon|You Can Call Me Al
+1986|Peter Gabriel|Sledgehammer
+1986|The Bangles|Walk Like an Egyptian
 1987|Rick Astley|Never Gonna Give You Up
+1987|Suzanne Vega|Luka
+1987|U2|I Still Haven't Found What I'm Looking For
+1987|Kylie Minogue|I Should Be So Lucky|Kylie
 1988|Tracy Chapman|Fast Car
+1988|Bobby McFerrin|Don't Worry Be Happy
+1988|Roxette|The Look
 1989|Madonna|Like a Prayer
+1989|The B-52's|Love Shack
 1990|MC Hammer|U Can't Touch This
 1990|Sinéad O'Connor|Nothing Compares 2 U
+1990|George Michael|Freedom! '90
+1990|Madonna|Vogue
+1990|Vanilla Ice|Ice Ice Baby
 1991|Nirvana|Smells Like Teen Spirit
+1991|R.E.M.|Losing My Religion
+1991|Red Hot Chili Peppers|Under the Bridge
+1991|Roxette|Joyride
+1991|Mr. Big|To Be With You
 1992|Whitney Houston|I Will Always Love You
+1992|Ace of Base|All That She Wants
 1993|Haddaway|What Is Love
+1994|The Cranberries|Zombie
 1995|Coolio|Gangsta's Paradise
 1995|Oasis|Wonderwall
+1995|Alanis Morissette|Ironic
+1995|Michael Jackson|Earth Song
+1995|Oasis|Don't Look Back in Anger
 1996|Spice Girls|Wannabe
+1996|Fugees|Killing Me Softly With His Song|Lauryn Hill
+1996|The Cardigans|Lovefool
 1997|The Verve|Bitter Sweet Symphony
 1997|Robyn|Show Me Love
+1997|Chumbawamba|Tubthumping
+1997|Hanson|MMMBop
 1998|Cher|Believe
 1998|Britney Spears|...Baby One More Time
+1998|Lenny Kravitz|Fly Away
 1999|Backstreet Boys|I Want It That Way
+1999|Christina Aguilera|Genie in a Bottle
+1999|TLC|No Scrubs
 2000|*NSYNC|Bye Bye Bye
+2000|Britney Spears|Oops!...I Did It Again
+2000|Coldplay|Yellow
+2000|Eminem|Stan|Dido
 2001|Kylie Minogue|Can't Get You Out of My Head
+2001|P!nk|Get the Party Started|Pink
 2002|Eminem|Lose Yourself
+2002|Avril Lavigne|Complicated
+2002|Shania Twain|I'm Gonna Getcha Good!
+2002|Christina Aguilera|Beautiful
 2003|Beyoncé|Crazy In Love|JAY-Z
 2003|OutKast|Hey Ya!
+2003|The Black Eyed Peas|Where Is The Love?|Justin Timberlake
 2004|Franz Ferdinand|Take Me Out
+2004|Green Day|Boulevard of Broken Dreams
+2004|Kelly Clarkson|Since U Been Gone
 2005|Gorillaz|Feel Good Inc.
+2005|Madonna|Hung Up
 2006|Gnarls Barkley|Crazy
+2006|Amy Winehouse|Rehab
+2006|Justin Timberlake|SexyBack|Timbaland
 2007|Rihanna|Umbrella
 2008|Coldplay|Viva La Vida
+2008|Katy Perry|I Kissed a Girl
 2009|Lady Gaga|Bad Romance
 2009|Black Eyed Peas|I Gotta Feeling
+2009|JAY-Z|Empire State Of Mind|Alicia Keys
+2009|Train|Hey, Soul Sister
 2010|Robyn|Dancing On My Own
 2010|Adele|Rolling in the Deep
+2010|Bruno Mars|Just the Way You Are
 2011|Avicii|Levels
 2011|Gotye|Somebody That I Used To Know|Kimbra
+2011|Carly Rae Jepsen|Call Me Maybe
 2012|PSY|Gangnam Style
+2012|fun.|We Are Young|Janelle Monáe
 2013|Daft Punk|Get Lucky|Pharrell Williams,Pharrell
 2013|Avicii|Wake Me Up|Aloe Blacc
+2013|Miley Cyrus|Wrecking Ball
+2013|Hozier|Take Me to Church
 2014|Taylor Swift|Shake It Off
 2014|Mark Ronson|Uptown Funk|Bruno Mars
+2014|Meghan Trainor|All About That Bass
 2015|Justin Bieber|Sorry
+2015|Adele|Hello
+2015|The Weeknd|Can't Feel My Face
 2016|Drake|One Dance
 2017|Ed Sheeran|Shape of You
 2017|Luis Fonsi|Despacito|Daddy Yankee
+2017|Camila Cabello|Havana|Young Thug
+2017|Portugal. The Man|Feel It Still
 2018|Ariana Grande|thank u, next
 2019|Billie Eilish|bad guy
 2019|The Weeknd|Blinding Lights
+2019|Lil Nas X|Old Town Road|Billy Ray Cyrus
+2019|Tones And I|Dance Monkey
+2019|Harry Styles|Watermelon Sugar
 2020|Dua Lipa|Levitating
+2020|The Weeknd|Save Your Tears
+2020|Glass Animals|Heat Waves
 2021|Olivia Rodrigo|drivers license
+2021|Lil Nas X|MONTERO (Call Me By Your Name)
 2022|Harry Styles|As It Was
+2022|Taylor Swift|Anti-Hero
 2023|Miley Cyrus|Flowers
 2024|Sabrina Carpenter|Espresso
 2024|ROSÉ|APT.|Bruno Mars
+2024|Hozier|Too Sweet
+2024|Chappell Roan|Good Luck, Babe!

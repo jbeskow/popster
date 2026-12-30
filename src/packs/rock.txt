@@ -1,52 +1,185 @@
 1964|The Kinks|You Really Got Me
+1964|The Kinks|All Day and All of the Night
+1965|The Who|My Generation
+1966|The Troggs|Wild Thing
 1967|Jimi Hendrix|Purple Haze|The Jimi Hendrix Experience
+1967|Cream|Sunshine of Your Love
+1967|The Doors|Break On Through (To the Other Side)
 1968|Steppenwolf|Born To Be Wild
+1968|Deep Purple|Hush
+1968|Iron Butterfly|In-A-Gadda-Da-Vida
+1968|Jimi Hendrix|All Along the Watchtower|The Jimi Hendrix Experience
+1968|The Rolling Stones|Jumpin' Jack Flash
 1969|Led Zeppelin|Whole Lotta Love
+1969|Creedence Clearwater Revival|Fortunate Son|CCR
+1969|Norman Greenbaum|Spirit in the Sky
+1969|The Rolling Stones|Gimme Shelter
+1969|The Stooges|I Wanna Be Your Dog
 1970|Black Sabbath|Paranoid
+1970|Black Sabbath|Iron Man
+1970|Free|All Right Now
+1970|Led Zeppelin|Immigrant Song
+1970|The Kinks|Lola
 1971|Led Zeppelin|Stairway to Heaven
 1971|T. Rex|Get It On
 1971|The Who|Baba O'Riley
+1971|Jethro Tull|Aqualung
+1971|Led Zeppelin|Black Dog
+1971|The Rolling Stones|Brown Sugar
+1971|The Who|Won't Get Fooled Again
 1972|Deep Purple|Smoke on the Water
+1972|Alice Cooper|School's Out
+1972|Deep Purple|Highway Star
+1972|Mott the Hoople|All the Young Dudes
 1973|Aerosmith|Dream On
 1973|Sweet|The Ballroom Blitz|The Sweet
+1973|Lynyrd Skynyrd|Free Bird
+1973|Pink Floyd|Money
+1973|Slade|Cum On Feel the Noize
+1973|Suzi Quatro|Can the Can
+1973|ZZ Top|La Grange
 1974|Lynyrd Skynyrd|Sweet Home Alabama
+1974|Bachman-Turner Overdrive|You Ain't Seen Nothing Yet|BTO
+1974|Sweet|Fox on the Run|The Sweet
 1975|KISS|Rock And Roll All Nite
+1975|Aerosmith|Walk This Way
+1975|Bruce Springsteen|Born to Run
+1975|Led Zeppelin|Kashmir
+1975|Pink Floyd|Wish You Were Here
+1975|Heart|Crazy on You
 1976|Boston|More Than a Feeling
 1976|Ramones|Blitzkrieg Bop
 1976|Sex Pistols|Anarchy In The U.K.
 1976|Thin Lizzy|The Boys Are Back In Town
+1976|AC/DC|Dirty Deeds Done Dirt Cheap
+1976|Blue Öyster Cult|(Don't Fear) The Reaper
+1976|KISS|Detroit Rock City
 1977|Queen|We Will Rock You
+1977|Heart|Barracuda
+1977|Meat Loaf|Bat Out of Hell
+1977|Ram Jam|Black Betty
+1977|Sex Pistols|God Save the Queen
+1977|Iggy Pop|The Passenger
+1978|Van Halen|Runnin' with the Devil
+1978|Buzzcocks|Ever Fallen in Love (With Someone You Shouldn't've)
+1978|The Undertones|Teenage Kicks
 1979|AC/DC|Highway to Hell
+1979|KISS|I Was Made For Lovin' You
+1979|Motörhead|Overkill
+1979|Tom Petty and the Heartbreakers|Refugee|Tom Petty
 1980|Judas Priest|Breaking the Law
 1980|Motörhead|Ace of Spades
 1980|Ozzy Osbourne|Crazy Train|Ozzy
+1980|AC/DC|You Shook Me All Night Long
+1980|Dead Kennedys|Holiday in Cambodia
+1980|Judas Priest|Living After Midnight
 1981|Joan Jett & the Blackhearts|I Love Rock 'N Roll|Joan Jett
+1981|Journey|Don't Stop Believin'
+1981|The Rolling Stones|Start Me Up
 1982|Iron Maiden|The Number of the Beast
 1982|Survivor|Eye of the Tiger
+1982|Billy Idol|White Wedding
+1982|Iron Maiden|Run to the Hills
+1982|Scorpions|No One Like You
+1982|The Clash|Should I Stay or Should I Go
+1983|Billy Idol|Rebel Yell
+1983|Def Leppard|Photograph
+1983|Dio|Holy Diver
+1983|Quiet Riot|Metal Health (Bang Your Head)
+1983|U2|Sunday Bloody Sunday
+1983|ZZ Top|Gimme All Your Lovin'
 1984|Bruce Springsteen|Born in the U.S.A.
 1984|Scorpions|Rock You Like a Hurricane
 1984|Twisted Sister|We're Not Gonna Take It
+1984|Iron Maiden|2 Minutes to Midnight
+1984|Metallica|For Whom the Bell Tolls
+1984|U2|Pride (In the Name of Love)
+1985|Mötley Crüe|Home Sweet Home
+1985|The Cult|She Sells Sanctuary
 1986|Bon Jovi|Livin' On A Prayer
+1986|Metallica|Master of Puppets
+1986|Bon Jovi|You Give Love a Bad Name
+1986|Slayer|Raining Blood
 1987|Guns N' Roses|Welcome To The Jungle
+1987|Def Leppard|Pour Some Sugar On Me
+1987|Guns N' Roses|Paradise City
+1987|Whitesnake|Is This Love
+1988|Metallica|One
+1988|Pixies|Where Is My Mind?
+1989|Alice Cooper|Poison
+1989|Aerosmith|Love in an Elevator
+1989|Mötley Crüe|Kickstart My Heart
+1990|AC/DC|Thunderstruck
+1990|Judas Priest|Painkiller
+1990|Scorpions|Wind Of Change
 1991|Metallica|Enter Sandman
 1991|Pearl Jam|Alive
+1991|Guns N' Roses|November Rain
+1991|Nirvana|Come As You Are
+1991|Red Hot Chili Peppers|Give It Away
+1991|Soundgarden|Rusty Cage
 1992|Rage Against The Machine|Killing In The Name
+1992|Faith No More|Midlife Crisis
+1992|Stone Temple Pilots|Plush
+1993|Aerosmith|Cryin'
+1993|Meat Loaf|I'd Do Anything for Love (But I Won't Do That)
+1993|Nirvana|Heart-Shaped Box
+1993|The Smashing Pumpkins|Today
 1994|Green Day|Basket Case
 1994|The Offspring|Self Esteem
+1994|Soundgarden|Black Hole Sun
+1994|Weezer|Buddy Holly
+1995|Foo Fighters|This Is a Call
+1995|Rancid|Ruby Soho
+1995|The Smashing Pumpkins|Bullet with Butterfly Wings
+1996|Rage Against The Machine|Bulls On Parade
+1996|Sepultura|Roots Bloody Roots
 1997|Foo Fighters|Everlong
 1997|Rammstein|Du hast
+1998|Refused|New Noise
+1998|The Offspring|Pretty Fly (For a White Guy)
+1999|blink-182|All the Small Things
+1999|Red Hot Chili Peppers|Californication
 2000|Linkin Park|In the End
 2000|The Hives|Hate to Say I Told You So
+2000|Limp Bizkit|Rollin' (Air Raid Vehicle)
+2000|Papa Roach|Last Resort
+2000|Queens of the Stone Age|Feel Good Hit of the Summer
 2001|System Of A Down|Chop Suey!
+2001|Nickelback|How You Remind Me
+2001|Rammstein|Sonne
+2001|The Strokes|Last Nite
+2001|Muse|Plug In Baby
 2002|Queens of the Stone Age|No One Knows
 2002|The Hellacopters|By the Grace of God|Hellacopters
+2002|Foo Fighters|All My Life
+2002|Red Hot Chili Peppers|By the Way
 2003|The White Stripes|Seven Nation Army
+2003|Evanescence|Bring Me To Life
+2003|Jet|Are You Gonna Be My Girl
+2003|Linkin Park|Numb
+2003|Muse|Hysteria
+2003|The Darkness|I Believe in a Thing Called Love
+2003|The Killers|Mr. Brightside
+2004|Green Day|American Idiot
+2004|The Hives|Walk Idiot Walk
 2005|Arctic Monkeys|I Bet You Look Good On The Dancefloor
 2005|Sabaton|Primo Victoria
+2005|System Of A Down|B.Y.O.B.
+2006|Muse|Knights of Cydonia
+2006|My Chemical Romance|Welcome to the Black Parade
+2007|Foo Fighters|The Pretender
 2008|Kings of Leon|Sex on Fire
 2008|Volbeat|Still Counting
+2008|AC/DC|Rock N Roll Train
 2009|Mando Diao|Dance With Somebody
 2009|Muse|Uprising
+2011|The Black Keys|Lonely Boy
 2012|Stiftelsen|Vart jag än går
+2012|Imagine Dragons|Radioactive
+2013|Arctic Monkeys|Do I Wanna Know?
+2014|Royal Blood|Figure It Out
+2015|Ghost|Cirice
 2016|Ghost|Square Hammer
+2019|Rammstein|Deutschland
 2021|Måneskin|I WANNA BE YOUR SLAVE

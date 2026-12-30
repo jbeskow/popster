@@ -1,55 +1,188 @@
+1955|The Platters|Only You (And You Alone)
+1959|The Flamingos|I Only Have Eyes for You
+1960|Etta James|At Last
 1961|Elvis Presley|Can't Help Falling in Love|Elvis
+1961|Patsy Cline|Crazy
+1964|Dionne Warwick|Walk On By
+1964|The Drifters|Under the Boardwalk
+1964|Astrud Gilberto|The Girl from Ipanema|Stan Getz
 1965|The Beatles|Yesterday
 1965|The Righteous Brothers|Unchained Melody
+1965|Simon & Garfunkel|The Sound of Silence
+1965|The Beatles|In My Life
+1966|Percy Sledge|When a Man Loves a Woman
+1966|The Beach Boys|God Only Knows
 1967|Leonard Cohen|Suzanne
 1967|Louis Armstrong|What A Wonderful World
 1967|Procol Harum|A Whiter Shade of Pale
+1967|Aretha Franklin|(You Make Me Feel Like) A Natural Woman
+1967|The Moody Blues|Nights in White Satin
+1968|Simon & Garfunkel|Mrs. Robinson
+1969|Bob Dylan|Lay, Lady, Lay
+1969|Frank Sinatra|My Way
+1969|Leonard Cohen|Bird on the Wire
+1969|Peter, Paul and Mary|Leaving on a Jet Plane
+1969|Simon & Garfunkel|The Boxer
 1970|Elton John|Your Song
+1970|Carpenters|(They Long to Be) Close to You|The Carpenters
+1970|James Taylor|Fire and Rain
+1970|The Beatles|Let It Be
+1970|Cat Stevens|Wild World
 1971|Bill Withers|Ain't No Sunshine
 1971|Carole King|You've Got a Friend
 1971|Harry Nilsson|Without You|Nilsson
+1971|Al Green|Tired of Being Alone
+1971|Carole King|It's Too Late
+1971|Joni Mitchell|A Case of You
+1971|Rod Stewart|Maggie May
+1971|America|A Horse with No Name
+1972|Neil Young|Heart of Gold
 1973|Roberta Flack|Killing Me Softly With His Song
+1973|Bob Dylan|Knockin' On Heaven's Door
+1973|Elton John|Candle in the Wind
+1973|Paul McCartney|My Love|Wings
 1974|Bob Marley & The Wailers|No Woman, No Cry|Bob Marley
+1974|Dolly Parton|I Will Always Love You
+1974|Minnie Riperton|Lovin' You
+1974|Harry Chapin|Cat's in the Cradle
 1975|10cc|I'm Not In Love
+1975|Fleetwood Mac|Landslide
+1975|Queen|Love of My Life
+1975|Rod Stewart|Sailing
 1976|Eagles|Hotel California|The Eagles
+1976|Chicago|If You Leave Me Now
+1976|Elton John|Sorry Seems To Be The Hardest Word
 1977|Billy Joel|Just the Way You Are
 1977|Commodores|Easy
 1977|Eric Clapton|Wonderful Tonight
+1977|Bee Gees|How Deep Is Your Love
+1977|Kansas|Dust in the Wind
+1978|Commodores|Three Times a Lady
+1978|Gerry Rafferty|Baker Street
+1979|Supertramp|The Logical Song
+1979|ABBA|I Have a Dream
+1980|Bette Midler|The Rose
+1980|Bob Marley & The Wailers|Redemption Song|Bob Marley
+1980|John Lennon|Woman
+1980|Randy Crawford|One Day I'll Fly Away
+1981|Diana Ross|Endless Love|Lionel Richie
+1982|Joe Cocker|Up Where We Belong|Jennifer Warnes
 1983|Bonnie Tyler|Total Eclipse of the Heart
 1983|The Police|Every Breath You Take
+1983|Spandau Ballet|True
 1984|Foreigner|I Want to Know What Love Is
 1984|George Michael|Careless Whisper|Wham!
 1984|Phil Collins|Against All Odds (Take a Look at Me Now)
+1984|Stevie Wonder|I Just Called to Say I Love You
+1984|Sade|Smooth Operator
+1984|Alphaville|Forever Young
+1984|Leonard Cohen|Hallelujah
+1984|Prince|Purple Rain
+1984|REO Speedwagon|Can't Fight This Feeling
+1985|Whitney Houston|Saving All My Love for You
+1985|Dire Straits|Brothers in Arms
+1985|Mr. Mister|Broken Wings
+1985|Simply Red|Holding Back the Years
 1986|Berlin|Take My Breath Away
 1986|Chris de Burgh|The Lady in Red
+1986|Peter Gabriel|Don't Give Up|Kate Bush
 1987|U2|With Or Without You
+1987|Heart|Alone
+1987|Bill Medley|(I've Had) The Time of My Life|Jennifer Warnes
 1988|Roxette|Listen To Your Heart
+1988|Bette Midler|Wind Beneath My Wings
+1988|Enya|Orinoco Flow
+1988|The Bangles|Eternal Flame
+1989|Phil Collins|Another Day in Paradise
+1989|Richard Marx|Right Here Waiting
+1989|Tears For Fears|Woman in Chains
+1989|Chris Isaak|Wicked Game
 1990|Extreme|More Than Words
+1990|Mariah Carey|Vision of Love
 1991|Bryan Adams|(Everything I Do) I Do It For You
 1991|Metallica|Nothing Else Matters
+1991|Bonnie Raitt|I Can't Make You Love Me
+1991|Genesis|No Son of Mine
+1991|Simply Red|Stars
+1991|U2|One
 1992|Boyz II Men|End Of The Road
 1992|Eric Clapton|Tears in Heaven
 1992|R.E.M.|Everybody Hurts
 1992|Radiohead|Creep
+1992|Annie Lennox|Why
+1992|Elton John|The One
+1992|Sade|No Ordinary Love
+1993|Sting|Fields Of Gold
+1993|Mazzy Star|Fade into You
+1993|Ace of Base|Don't Turn Around
 1994|Jeff Buckley|Hallelujah
 1994|Seal|Kiss from a Rose
+1994|Bon Jovi|Always
+1994|Bruce Springsteen|Streets of Philadelphia
+1994|Wet Wet Wet|Love Is All Around
+1995|Radiohead|High and Dry
+1995|Take That|Back for Good
+1996|Toni Braxton|Un-Break My Heart
+1996|Eric Clapton|Change the World
+1996|Spice Girls|2 Become 1
 1997|Céline Dion|My Heart Will Go On
 1997|Natalie Imbruglia|Torn
 1997|Robbie Williams|Angels
+1997|Elton John|Something About the Way You Look Tonight
+1997|Sarah McLachlan|Angel
+1997|Savage Garden|Truly Madly Deeply
+1998|Aerosmith|I Don't Want to Miss a Thing
+1998|Goo Goo Dolls|Iris
+1999|Moby|Why Does My Heart Feel So Bad?
+1999|Ronan Keating|When You Say Nothing at All
+1999|Travis|Why Does It Always Rain on Me?
+1999|Dido|Here with Me
+2000|Enya|Only Time
+2001|Alicia Keys|Fallin'
 2002|Coldplay|The Scientist
 2002|Norah Jones|Don't Know Why
+2002|Vanessa Carlton|A Thousand Miles
+2002|Maroon 5|She Will Be Loved
 2003|José González|Heartbeats
+2003|Dido|White Flag
 2004|James Blunt|You're Beautiful
+2004|Keane|Somewhere Only We Know
+2004|KT Tunstall|Suddenly I See
+2005|Coldplay|Fix You
+2005|Daniel Powter|Bad Day
+2005|The Fray|How to Save a Life
 2006|Snow Patrol|Chasing Cars
+2006|James Morrison|You Give Me Something
+2006|Corinne Bailey Rae|Put Your Records On
+2006|Amy Winehouse|Back To Black
 2007|Leona Lewis|Bleeding Love
+2007|Bon Iver|Skinny Love
 2008|Beyoncé|Halo
+2008|Adele|Chasing Pavements
+2008|Jason Mraz|I'm Yours
 2011|Adele|Someone Like You
 2011|Melissa Horn|Jag saknar dig mindre och mindre
+2011|Birdy|Skinny Love
+2011|Ed Sheeran|The A Team
+2011|Lana Del Rey|Video Games
 2012|First Aid Kit|Emmylou
 2012|Passenger|Let Her Go
+2012|Rihanna|Stay|Mikky Ekko
+2012|The Lumineers|Ho Hey
+2012|Tom Odell|Another Love
 2013|John Legend|All of Me
+2013|Vance Joy|Riptide
 2014|Sam Smith|Stay With Me
+2014|Ed Sheeran|Thinking out Loud
+2016|James Arthur|Say You Won't Let Go
+2016|Rag'n'Bone Man|Human
 2017|Ed Sheeran|Perfect
+2017|Harry Styles|Sign of the Times
+2017|Calum Scott|You Are The Reason
 2018|Lady Gaga|Shallow|Bradley Cooper
 2018|Lewis Capaldi|Someone You Loved
+2020|Taylor Swift|cardigan
+2021|Adele|Easy On Me
+2022|Lewis Capaldi|Forget Me
 2024|Billie Eilish|BIRDS OF A FEATHER
+2024|Benson Boone|Beautiful Things
