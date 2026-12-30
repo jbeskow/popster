@@ -178,6 +178,7 @@ button.link { font: 500 1rem system-ui, sans-serif; background: none; border: 0;
 .packs [data-pack='rock'][aria-pressed='true'] .flower { color: #d9302c; }
 .packs [data-pack='lugna'][aria-pressed='true'] .flower { color: #0fa3a8; }
 .packs [data-pack='dans'][aria-pressed='true'] .flower { color: var(--orange); }
+.packs [data-pack='soul'][aria-pressed='true'] .flower { color: #7a3b1d; }
 @media (prefers-reduced-motion: reduce) { .packs .petal { transition: none; } }
 
 .options { margin: 0; border: 0; min-width: 0; }

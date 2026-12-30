@@ -235,7 +235,9 @@ await host.click('[data-pack=blandat]');
 await host.waitForSelector('[data-pack=blandat][aria-pressed=false]');
 await guests[0].waitForFunction(() => /Svenska klassiker, Synth och elektroniskt/.test(document.querySelector('.status').textContent));
 await new Promise((r) => setTimeout(r, 400));
+await host.click('[data-pack=soul]');
 await shot(host, '6a-packs');
+await host.click('[data-pack=soul]');
 await host.click('#start');
 t = await playing();
 {

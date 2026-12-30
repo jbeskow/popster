@@ -3,6 +3,7 @@ import blandat from './packs/blandat.txt?raw';
 import dans from './packs/dans.txt?raw';
 import lugna from './packs/lugna.txt?raw';
 import rock from './packs/rock.txt?raw';
+import soul from './packs/soul.txt?raw';
 import svenska from './packs/svenska.txt?raw';
 import synth from './packs/synth.txt?raw';
 
@@ -26,6 +27,7 @@ export const packs: Pack[] = [
   pack('synth', 'Synth och elektroniskt', synth),
   pack('rock', 'Rockrökare', rock),
   pack('lugna', 'Lugna favoriter', lugna),
+  pack('soul', 'Soul, R&B och hiphop', soul),
   pack('dans', 'Skaka rumpa', dans),
 ];
 

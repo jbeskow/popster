@@ -1,0 +1,226 @@
+1957|Sam Cooke|You Send Me
+1959|Barrett Strong|Money (That's What I Want)
+1959|Ray Charles|What'd I Say
+1960|The Shirelles|Will You Love Me Tomorrow
+1960|Etta James|At Last
+1961|Ray Charles|Hit the Road Jack
+1961|The Marvelettes|Please Mr. Postman
+1961|Ben E. King|Stand by Me
+1962|Sam Cooke|Bring It On Home to Me
+1962|Booker T. & the M.G.'s|Green Onions
+1964|Sam Cooke|A Change Is Gonna Come
+1964|The Temptations|My Girl
+1964|The Supremes|Where Did Our Love Go
+1964|Martha Reeves & The Vandellas|Dancing In The Street|Martha and the Vandellas
+1965|The Supremes|Stop! In the Name of Love
+1965|James Brown|Papa's Got a Brand New Bag
+1965|Otis Redding|I've Been Loving You Too Long
+1965|Smokey Robinson & The Miracles|The Tracks of My Tears|The Miracles
+1965|Fontella Bass|Rescue Me
+1965|Stevie Wonder|Uptight (Everything's Alright)
+1965|Wilson Pickett|In the Midnight Hour
+1966|Four Tops|Reach Out I'll Be There|The Four Tops
+1966|Otis Redding|Try a Little Tenderness
+1966|Sam & Dave|Hold On, I'm Comin'
+1966|James Brown|It's a Man's Man's Man's World
+1966|Percy Sledge|When a Man Loves a Woman
+1967|Jackie Wilson|(Your Love Keeps Lifting Me) Higher and Higher
+1967|Marvin Gaye|Ain't No Mountain High Enough|Tammi Terrell
+1967|Gladys Knight & The Pips|I Heard It Through the Grapevine
+1967|Aretha Franklin|Respect
+1967|Sam & Dave|Soul Man
+1968|Aretha Franklin|Think
+1968|Aretha Franklin|I Say a Little Prayer
+1968|Dusty Springfield|Son of a Preacher Man
+1968|Sly & The Family Stone|Everyday People
+1968|Marvin Gaye|I Heard It Through the Grapevine
+1968|Otis Redding|(Sittin' On) The Dock of the Bay
+1969|Stevie Wonder|My Cherie Amour
+1969|The Jackson 5|I Want You Back|Jackson 5
+1970|Stevie Wonder|Signed, Sealed, Delivered (I'm Yours)
+1970|Curtis Mayfield|Move On Up
+1970|Freda Payne|Band of Gold
+1970|James Brown|Get Up (I Feel Like Being A) Sex Machine
+1971|Marvin Gaye|What's Going On
+1971|Al Green|Let's Stay Together
+1971|Isaac Hayes|Theme from Shaft
+1971|Bill Withers|Ain't No Sunshine
+1972|Bill Withers|Lean on Me
+1972|The Staple Singers|I'll Take You There
+1972|Curtis Mayfield|Superfly
+1972|The O'Jays|Back Stabbers
+1972|Stevie Wonder|Superstition
+1973|Gladys Knight & The Pips|Midnight Train to Georgia
+1973|Ann Peebles|I Can't Stand the Rain
+1973|Marvin Gaye|Let's Get It On
+1973|Roberta Flack|Killing Me Softly With His Song
+1974|Barry White|Can't Get Enough of Your Love, Babe
+1974|The Three Degrees|When Will I See You Again
+1975|Earth, Wind & Fire|Shining Star
+1975|The Isley Brothers|Fight the Power
+1976|Stevie Wonder|I Wish
+1976|Candi Staton|Young Hearts Run Free
+1976|Rose Royce|Car Wash
+1977|Bill Withers|Lovely Day
+1977|Commodores|Brick House
+1977|Commodores|Easy
+1978|Funkadelic|One Nation Under a Groove
+1978|Earth, Wind & Fire|September
+1978|Chaka Khan|I'm Every Woman
+1979|The Sugarhill Gang|Rapper's Delight|Sugarhill Gang
+1979|Prince|I Wanna Be Your Lover
+1980|Kurtis Blow|The Breaks
+1980|Kool & The Gang|Celebration
+1980|Diana Ross|Upside Down
+1981|Rick James|Super Freak
+1981|Luther Vandross|Never Too Much
+1982|Grandmaster Flash|The Message|Grandmaster Flash & The Furious Five
+1982|Marvin Gaye|Sexual Healing
+1982|Afrika Bambaataa|Planet Rock
+1983|Lionel Richie|Hello
+1983|Chaka Khan|Ain't Nobody|Rufus
+1984|Tina Turner|Private Dancer
+1984|Rockwell|Somebody's Watching Me
+1985|Whitney Houston|How Will I Know
+1985|LL Cool J|I Can't Live Without My Radio
+1986|Janet Jackson|What Have You Done for Me Lately
+1986|Beastie Boys|(You Gotta) Fight for Your Right (To Party!)
+1986|Anita Baker|Sweet Love
+1986|Run–D.M.C.|Walk This Way|Aerosmith
+1987|Eric B. & Rakim|Paid in Full
+1987|LL Cool J|I Need Love
+1987|Public Enemy|Rebel Without a Pause
+1988|Bobby Brown|My Prerogative
+1988|DJ Jazzy Jeff & The Fresh Prince|Parents Just Don't Understand|Will Smith
+1989|Public Enemy|Fight the Power
+1989|De La Soul|Me Myself and I
+1989|Janet Jackson|Rhythm Nation
+1989|Young MC|Bust a Move
+1989|Tone-Loc|Funky Cold Medina
+1990|A Tribe Called Quest|Can I Kick It?
+1990|Bell Biv DeVoe|Poison
+1990|En Vogue|Hold On
+1990|LL Cool J|Mama Said Knock You Out
+1990|Salt-N-Pepa|Let's Talk About Sex
+1990|MC Hammer|U Can't Touch This
+1991|Naughty By Nature|O.P.P.
+1991|DJ Jazzy Jeff & The Fresh Prince|Summertime|Will Smith
+1991|Boyz II Men|Motownphilly
+1991|Cypress Hill|How I Could Just Kill a Man
+1991|2Pac|Brenda's Got a Baby
+1992|Dr. Dre|Nuthin' But a "G" Thang|Snoop Dogg
+1992|Mary J. Blige|Real Love
+1992|En Vogue|My Lovin' (You're Never Gonna Get It)
+1992|Arrested Development|Tennessee
+1992|Sir Mix-A-Lot|Baby Got Back
+1992|Whitney Houston|I'm Every Woman
+1992|Boyz II Men|End Of The Road
+1993|Cypress Hill|Insane in the Brain
+1993|Wu-Tang Clan|C.R.E.A.M.
+1993|Ice Cube|It Was a Good Day
+1993|Snoop Dogg|Gin and Juice
+1993|Janet Jackson|That's the Way Love Goes
+1994|The Notorious B.I.G.|Juicy|Notorious B.I.G.
+1994|The Notorious B.I.G.|Big Poppa|Notorious B.I.G.
+1994|Warren G|Regulate|Nate Dogg
+1994|Nas|N.Y. State of Mind
+1994|TLC|Creep
+1994|TLC|Waterfalls
+1994|Coolio|Fantastic Voyage
+1994|Salt-N-Pepa|Whatta Man|En Vogue
+1995|2Pac|California Love|Dr. Dre
+1995|Mobb Deep|Shook Ones, Pt. II
+1995|Method Man|I'll Be There for You/You're All I Need to Get By|Mary J. Blige
+1995|D'Angelo|Brown Sugar
+1995|Montell Jordan|This Is How We Do It
+1995|Coolio|Gangsta's Paradise
+1996|Fugees|Ready or Not
+1996|2Pac|Hit 'Em Up
+1996|Blackstreet|No Diggity|Dr. Dre
+1996|Aaliyah|If Your Girl Only Knew
+1996|Mark Morrison|Return of the Mack
+1996|Fugees|Killing Me Softly With His Song|Lauryn Hill
+1997|The Notorious B.I.G.|Hypnotize|Notorious B.I.G.
+1997|Puff Daddy|I'll Be Missing You|Faith Evans
+1997|Missy Elliott|The Rain (Supa Dupa Fly)
+1997|Erykah Badu|On & On
+1997|Busta Rhymes|Put Your Hands Where My Eyes Could See
+1997|Usher|You Make Me Wanna...
+1998|Lauryn Hill|Doo Wop (That Thing)
+1998|Brandy|The Boy Is Mine|Monica
+1998|JAY-Z|Hard Knock Life (Ghetto Anthem)
+1998|Aaliyah|Are You That Somebody
+1998|Another Level|Freak Me
+1999|Eminem|My Name Is
+1999|Dr. Dre|Still D.R.E.|Snoop Dogg
+1999|Destiny's Child|Say My Name
+1999|Macy Gray|I Try
+2000|Eminem|The Real Slim Shady
+2000|OutKast|Ms. Jackson
+2000|D'Angelo|Untitled (How Does It Feel)
+2000|Aaliyah|Try Again
+2000|Shaggy|It Wasn't Me|RikRok
+2001|Mary J. Blige|Family Affair
+2001|JAY-Z|Izzo (H.O.V.A.)
+2001|Usher|U Got It Bad
+2001|Eve|Let Me Blow Ya Mind|Gwen Stefani
+2001|Missy Elliott|Get Ur Freak On
+2002|Missy Elliott|Work It
+2002|Nelly|Dilemma|Kelly Rowland
+2002|Ashanti|Foolish
+2002|Eminem|Lose Yourself
+2003|JAY-Z|99 Problems
+2003|Alicia Keys|If I Ain't Got You
+2003|50 Cent|In Da Club
+2003|Beyoncé|Crazy In Love|JAY-Z
+2003|OutKast|Hey Ya!
+2004|Kanye West|Jesus Walks
+2004|Destiny's Child|Lose My Breath
+2004|John Legend|Ordinary People
+2004|Usher|Yeah!|Lil Jon,Ludacris
+2004|Snoop Dogg|Drop It Like It's Hot|Pharrell
+2005|Kanye West|Gold Digger|Jamie Foxx
+2005|Mariah Carey|We Belong Together
+2005|Ne-Yo|So Sick
+2005|The Pussycat Dolls|Don't Cha|Busta Rhymes
+2006|Beyoncé|Irreplaceable
+2006|Gnarls Barkley|Crazy
+2007|Sharon Jones & The Dap-Kings|100 Days, 100 Nights
+2007|Kanye West|Stronger
+2007|Alicia Keys|No One
+2007|Rihanna|Umbrella
+2008|Estelle|American Boy|Kanye West
+2008|Lil Wayne|Lollipop
+2008|Beyoncé|Single Ladies (Put a Ring on It)
+2009|JAY-Z|Empire State Of Mind|Alicia Keys
+2010|Aloe Blacc|I Need a Dollar
+2010|CeeLo Green|Forget You|Cee Lo Green
+2010|Eminem|Love The Way You Lie|Rihanna
+2010|Nicki Minaj|Super Bass
+2012|Kendrick Lamar|Swimming Pools (Drank)
+2012|Macklemore & Ryan Lewis|Thrift Shop|Macklemore
+2013|Drake|Hold On, We're Going Home
+2013|Beyoncé|Drunk in Love|JAY-Z
+2013|Pharrell Williams|Happy|Pharrell
+2014|Fetty Wap|Trap Queen
+2015|Kendrick Lamar|Alright
+2015|Drake|Hotline Bling
+2016|Beyoncé|Formation
+2016|Childish Gambino|Redbone
+2016|Rihanna|Work|Drake
+2016|Drake|One Dance
+2017|Kendrick Lamar|HUMBLE.
+2017|SZA|Love Galore|Travis Scott
+2017|Cardi B|Bodak Yellow
+2017|Lizzo|Truth Hurts
+2018|Childish Gambino|This Is America
+2018|Drake|God's Plan
+2018|Travis Scott|SICKO MODE|Drake
+2020|Cardi B|WAP|Megan Thee Stallion
+2020|Megan Thee Stallion|Savage
+2021|Silk Sonic|Leave The Door Open|Bruno Mars
+2021|Doja Cat|Kiss Me More|SZA
+2022|SZA|Kill Bill
+2022|Beyoncé|CUFF IT
+2024|Kendrick Lamar|Not Like Us
+2024|Tommy Richman|MILLION DOLLAR BABY
