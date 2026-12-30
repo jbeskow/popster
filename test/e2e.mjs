@@ -299,8 +299,14 @@ await host.click('#next:has-text("See your score")');
 await phase('over');
 assert.match(await host.textContent('.status'), /New best: 3 points/);
 await shot(host, 'c-solo-over');
+const heard = await host.evaluate(() => JSON.parse(localStorage.getItem('popster.played')));
 await host.click('#start');
-await playing();
+{
+  const { game } = await playing();
+  const key = (s) => `${s.artist}|${s.title}`.toLowerCase();
+  assert.ok(heard.includes(key(t.game.current)), 'the last song is remembered');
+  for (const s of [game.timeline[0], game.current]) assert.ok(!heard.includes(key(s)), 'no song comes back in the next game');
+}
 console.log('solo: three misses, best score, play again');
 
 assert.deepEqual(errors, []);

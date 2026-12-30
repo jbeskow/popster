@@ -1,4 +1,4 @@
-import type { Song } from './game';
+import { songKey, type Song } from './game';
 import blandat from './packs/blandat.txt?raw';
 import dans from './packs/dans.txt?raw';
 import lugna from './packs/lugna.txt?raw';
@@ -32,5 +32,5 @@ export const packs: Pack[] = [
 /** The songs of the chosen packs. A song in several packs counts once. */
 export function songsIn(ids: readonly string[]): Song[] {
   const all = packs.filter((p) => ids.includes(p.id)).flatMap((p) => p.songs);
-  return [...new Map(all.map((s) => [`${s.artist}|${s.title}`.toLowerCase(), s])).values()];
+  return [...new Map(all.map((s) => [songKey(s), s])).values()];
 }

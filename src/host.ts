@@ -1,9 +1,10 @@
 import * as rules from './game';
-import type { Game, Options, PublicView } from './game';
+import type { Game, Options, PublicView, Song } from './game';
 import { SongNotFound, type MusicProvider } from './music';
 import { HostNet, type ToHost } from './net';
 import { packs, songsIn } from './songs';
 
+const PLAYED_KEY = 'popster.played';
 const OPTIONS_KEY = 'popster.options';
 const SAVE_KEY = 'popster.host.5';
 
@@ -18,6 +19,14 @@ interface Saved {
 
 export const savedRoom = (): Saved | null => JSON.parse(sessionStorage.getItem(SAVE_KEY) ?? 'null');
 export const forgetRoom = (): void => sessionStorage.removeItem(SAVE_KEY);
+
+/** Songs heard on this device, latest last. Kept between sessions. */
+const playedSongs = (): string[] => JSON.parse(localStorage.getItem(PLAYED_KEY) ?? '[]');
+function remember(song: Song) {
+  const key = rules.songKey(song);
+  const played = [...playedSongs().filter((k) => k !== key), key];
+  localStorage.setItem(PLAYED_KEY, JSON.stringify(played.slice(-2000)));
+}
 
 export function newRoom(code: string, hostName: string, demo: boolean): Saved {
   const last: Partial<Options> = JSON.parse(localStorage.getItem(OPTIONS_KEY) ?? '{}');
@@ -98,7 +107,10 @@ export class Host {
 
   start() {
     this.music.unlock();
-    if (rules.start(this.room.game, songsIn(this.room.game.packs))) this.newSong();
+    const { game } = this.room;
+    if (!rules.start(game, songsIn(game.packs), playedSongs())) return;
+    remember(game.timeline[0]);
+    this.newSong();
   }
 
   /** Between games the host decides what and how to play. */
@@ -171,6 +183,7 @@ export class Host {
         await this.music.play(id);
         if (stale()) return;
         rules.setReady(game, Date.now());
+        remember(game.current);
         this.paused = this.micOn = false;
         this.audioError = '';
         break;

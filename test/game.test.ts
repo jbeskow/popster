@@ -219,6 +219,20 @@ test('solo with a time limit: too slow is a miss, not all-in', () => {
   expect(s.misses).toBe(1);
 });
 
+test('songs heard recently come last', () => {
+  const songs = Array.from({ length: 10 }, (_, i) => song(2000 + i));
+  const key = (i: number) => g.songKey(songs[i]);
+  const drawn = (played: string[]) => g.buildDeck(songs, played).reverse().map((s) => s.year - 2000);
+  // Three heard: all others first, then the one heard longest ago.
+  expect(drawn([key(4), key(7), key(1)]).slice(-3)).toEqual([4, 7, 1]);
+  // All heard: the older half is shuffled, the recent half waits, oldest first.
+  const all = drawn(songs.map((_, i) => key(i)));
+  expect(all.slice(0, 5).sort()).toEqual([0, 1, 2, 3, 4]);
+  expect(all.slice(5)).toEqual([5, 6, 7, 8, 9]);
+  // Songs from other packs don't matter, and nothing goes missing.
+  expect(drawn(['someone|else', key(3)]).sort()).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+});
+
 test('the view for guests never leaks the current song', () => {
   const s = game(5, 0, true);
   g.place(s, 'a', 1, 1);

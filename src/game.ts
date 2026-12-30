@@ -111,11 +111,26 @@ export function shuffle<T>(items: readonly T[], random = Math.random): T[] {
   return a;
 }
 
+export const songKey = (s: Song): string => `${s.artist}|${s.title}`.toLowerCase();
+
+/**
+ * A shuffled deck, drawn from the end. Songs nobody has heard come first, then
+ * older ones, and last the most recent half, so a repeat is as far off as possible.
+ * `played` holds song keys, latest last.
+ */
+export function buildDeck(songs: readonly Song[], played: readonly string[] = []): Song[] {
+  const when = new Map(played.map((key, i) => [key, i]));
+  const at = (s: Song) => when.get(songKey(s)) ?? -1;
+  const heard = songs.filter((s) => at(s) >= 0).sort((a, b) => at(b) - at(a));
+  const recent = heard.splice(0, Math.floor(songs.length / 2));
+  return [...recent, ...shuffle(heard), ...shuffle(songs.filter((s) => at(s) < 0))];
+}
+
 /** Starts (or restarts) the game. The first card is dealt face up. */
-export function start(g: Game, songs: readonly Song[]): boolean {
+export function start(g: Game, songs: readonly Song[], played: readonly string[] = []): boolean {
   if ((g.phase !== 'lobby' && g.phase !== 'over') || g.players.length < 1 || songs.length < 2) return false;
   g.players.forEach((p) => (p.score = 0));
-  g.deck = shuffle(songs);
+  g.deck = buildDeck(songs, played);
   g.timeline = [g.deck.pop()!];
   g.turn = 0;
   g.tied = null;
