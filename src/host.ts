@@ -29,6 +29,7 @@ export class Host {
   netStatus = 'Opening the room…';
   audioError = '';
   private net: HostNet;
+  private playRun = 0;
 
   constructor(readonly room: Saved, private music: MusicProvider, private onChange: () => void) {
     // After a reload nobody is connected yet, and the song has to be restarted.
@@ -101,16 +102,18 @@ export class Host {
 
   private async playCurrent() {
     const { game } = this.room;
+    const run = ++this.playRun;
     this.audioError = '';
     while (game.phase === 'guess' && game.current) {
       const round = game.round;
-      const stale = () => game.round !== round || game.phase !== 'guess';
+      const stale = () => run !== this.playRun || game.round !== round || game.phase !== 'guess';
       try {
         const id = await this.music.load(game.current);
         if (stale()) return;
         await this.music.play(id);
         if (stale()) return;
         game.ready = true;
+        this.audioError = '';
         break;
       } catch (e) {
         if (stale()) return;

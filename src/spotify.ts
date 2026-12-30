@@ -128,6 +128,9 @@ export class SpotifyMusic implements MusicProvider {
   private player: any = null;
   private device = '';
   private uris = new Map<string, string>();
+  private registering: Promise<void> | null = null;
+  private settle: ((error?: Error) => void) | null = null;
+  private playId = 0;
 
   constructor(private onError: (message: string) => void) {}
 
@@ -146,19 +149,33 @@ export class SpotifyMusic implements MusicProvider {
   async connect() {
     await loadSdk();
     if (!this.player) this.unlock();
-    await new Promise<void>((resolve, reject) => {
-      const fail = (message: string) => { reject(new Error(message)); this.onError(message); };
-      const timer = setTimeout(() => fail('The Spotify player did not start. Reload and try again.'), 20_000);
-      const on = (event: string, message: string) =>
-        this.player.addListener(event, (e: any) => { clearTimeout(timer); fail(`${message} ${e?.message ?? ''}`.trim()); });
-      this.player.addListener('ready', (e: any) => { this.device = e.device_id; clearTimeout(timer); resolve(); });
-      on('initialization_error', 'This browser cannot play Spotify.');
-      on('authentication_error', 'Spotify login was rejected.');
-      on('account_error', 'The host needs Spotify Premium.');
-      this.player.addListener('playback_error', (e: any) => this.onError(`Playback failed: ${e.message}`));
-      this.player.addListener('autoplay_failed', () => this.onError('The browser blocked the sound. Press “Replay song”.'));
+    const on = (event: string, message: string) =>
+      this.player.addListener(event, (e: any) => {
+        const text = `${message} ${e?.message ?? ''}`.trim();
+        this.settle?.(new Error(text));
+        this.onError(text);
+      });
+    this.player.addListener('ready', (e: any) => { this.device = e.device_id; this.settle?.(); });
+    on('initialization_error', 'This browser cannot play Spotify.');
+    on('authentication_error', 'Spotify login was rejected.');
+    on('account_error', 'The host needs Spotify Premium.');
+    this.player.addListener('playback_error', (e: any) => this.onError(`Playback failed: ${e.message}`));
+    this.player.addListener('autoplay_failed', () => this.onError('The browser blocked the sound. Press “Replay song”.'));
+    await this.register();
+  }
+
+  /** Connects the player and waits until Spotify has given it a device id. */
+  private register(): Promise<void> {
+    return (this.registering ??= new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(() =>
+        this.settle?.(new Error('The Spotify player did not start. Reload and try again.')), 15_000);
+      this.settle = (error) => {
+        clearTimeout(timer);
+        this.settle = this.registering = null;
+        if (error) reject(error); else resolve();
+      };
       this.player.connect();
-    });
+    }));
   }
 
   async load(song: Song) {
@@ -174,16 +191,33 @@ export class SpotifyMusic implements MusicProvider {
   }
 
   async play(uri: string) {
-    // A freshly connected device can take a moment to show up in the Web API.
-    for (let attempt = 0; ; attempt++) {
+    const id = ++this.playId;
+    // The player can report "ready" before Spotify's servers know the device, and
+    // a sleeping phone loses it again. Wake it up first, then register it anew.
+    for (let attempt = 1; id === this.playId; attempt++) {
       try {
         await api('PUT', `/me/player/play?device_id=${encodeURIComponent(this.device)}`, { uris: [uri], position_ms: 0 });
         return;
       } catch (e) {
-        if (!(e instanceof ApiError) || e.status !== 404 || attempt === 3) throw e;
+        if (!(e instanceof ApiError) || e.status !== 404) throw e;
+        if (attempt === 9) throw new Error(await this.explainMissingDevice());
+      }
+      if (id !== this.playId) return;
+      if (attempt % 3 === 0) {
+        this.player.disconnect();
+        await this.register();
+      } else {
+        await api('PUT', '/me/player', { device_ids: [this.device], play: false }).catch(() => {});
         await new Promise((r) => setTimeout(r, 1000));
       }
     }
+  }
+
+  private async explainMissingDevice(): Promise<string> {
+    const devices: any[] = await api('GET', '/me/player/devices').then((r) => r.devices, () => []);
+    const names = devices.map((d) => d.name).join(', ') || 'none';
+    const listed = devices.some((d) => d.id === this.device) ? 'listed' : 'not listed';
+    return `Spotify can’t find the player in this browser. Press “Replay song”, or reload and resume. (Popster ${listed}; devices: ${names})`;
   }
 
   async toggle() { await this.player?.togglePlay(); }

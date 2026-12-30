@@ -28,6 +28,7 @@ const shot = (page, name) => shots && page.screenshot({ path: `${shots}/${name}.
 // ---- Fake Spotify ----
 const played = [];
 let searches = 0;
+let notFound = 0;
 const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
 async function fakeSpotify(page) {
   await page.route('https://accounts.spotify.com/authorize?*', (r) => {
@@ -42,7 +43,8 @@ async function fakeSpotify(page) {
   await page.route('https://sdk.scdn.co/spotify-player.js', (r) => r.fulfill({
     contentType: 'text/javascript',
     body: `window.Spotify = { Player: class { l = {}; addListener(e, f) { this.l[e] = f } activateElement() {}
-      connect() { setTimeout(() => this.l.ready({ device_id: 'dev1' }), 50) } async togglePlay() {} } };
+      n = 0; disconnect() {} async togglePlay() {}
+      connect() { setTimeout(() => this.l.ready({ device_id: 'dev' + ++this.n }), 50) } } };
       window.onSpotifyWebPlaybackSDKReady();`,
   }));
   await page.route('https://api.spotify.com/**', (r) => {
@@ -55,7 +57,12 @@ async function fakeSpotify(page) {
       const m = JSON.parse(currentSong);
       return r.fulfill({ headers: cors, json: { tracks: { items: [{ name: m.title, uri: `spotify:track:${searches}`, artists: [{ name: m.artist }] }] } } });
     }
-    assert.equal(u.searchParams.get('device_id'), 'dev1');
+    if (u.pathname.endsWith('/me/player')) return r.fulfill({ status: 404, headers: cors, json: {} });
+    // Spotify never recognises the first device, so the player must register again.
+    if (u.searchParams.get('device_id') === 'dev1') {
+      notFound++;
+      return r.fulfill({ status: 404, headers: cors, json: { error: { message: 'Device not found' } } });
+    }
     played.push(req.postDataJSON().uris[0]);
     return r.fulfill({ status: 204, headers: cors });
   });
@@ -170,6 +177,7 @@ while ((await saved()).game.phase !== 'over') {
 await guests[0].waitForFunction(() => /wins?!/.test(document.querySelector('.status').textContent));
 await shot(guests[0], '6-over');
 assert.ok(played.length > 5);
+assert.equal(notFound, 6, 'recovered from a lost device, before and after the host reload');
 assert.deepEqual(errors, []);
 console.log('game over, no page errors');
 await browser.close();
