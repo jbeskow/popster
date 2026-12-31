@@ -166,6 +166,30 @@ const code = await openRoom();
 const guests = [await device('Gustaf'), await device('Eve')];
 await enter(guests[0], code, 'Gustaf');
 await enter(guests[1], code, '<b>Eve</b>');
+{
+  // A guest whose network lets nothing through, and one with the wrong code.
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const blocked = await context.newPage();
+  await blocked.addInitScript(() => {
+    const Real = window.RTCPeerConnection;
+    window.RTCPeerConnection = class extends Real {
+      constructor(config) { super({ ...config, iceServers: [], iceTransportPolicy: 'relay' }); }
+    };
+  });
+  const lost = await context.newPage();
+  for (const [page, room] of [[blocked, code], [lost, 'QQQQQ']]) {
+    await page.goto(`${url}#join=${room}`);
+    await page.fill('[name=name]', 'Nils');
+    await page.click('#enter button');
+  }
+  await Promise.all([
+    blocked.waitForSelector('text=Join the same Wi-Fi as the host', { timeout: 30_000 }),
+    lost.waitForSelector('text=Can’t find room QQQQQ'),
+  ]);
+  await shot(blocked, '1d-blocked');
+  await context.close();
+  console.log('blocked network and wrong code are explained');
+}
 await everyoneIn();
 assert.equal(await host.isChecked('[name=allIn]'), false, 'all-in is opt-in');
 await setRules(1, 0, true);

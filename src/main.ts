@@ -167,6 +167,7 @@ function hostExtras(host: Host, qr: string) {
     <div class="invite">
       <img src=${qr} alt="QR code for joining room ${code}" />
       <p>Scan to join, or enter<br /><strong class="code">${code}</strong><br />at ${joinUrl(code).split('#')[0]}</p>
+      <p class="hint">You don’t need the same Wi-Fi, mobile data works too. Just stay close enough to hear the music.</p>
     </div>`;
   const playing = phase !== 'lobby' && phase !== 'over';
   const listening = phase === 'guess' || phase === 'name' || phase === 'tiebreak';

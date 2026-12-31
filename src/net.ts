@@ -117,6 +117,9 @@ export class GuestNet {
   private peer: Peer | null = null;
   private conn: DataConnection | null = null;
   private lastSeen = 0;
+  private everIn = false;
+  /** Why this attempt failed, if we know. */
+  private problem: string | undefined;
 
   constructor(private code: string, private token: string, private name: string, private events: GuestEvents) {
     this.open();
@@ -130,6 +133,7 @@ export class GuestNet {
   private open() {
     this.peer?.destroy();
     this.conn = null;
+    this.problem = undefined;
     this.lastSeen = Date.now();
     const peer = (this.peer = new Peer(options));
     peer.on('open', () => {
@@ -141,6 +145,7 @@ export class GuestNet {
         this.lastSeen = Date.now();
         const msg = data as ToGuest;
         if (msg.t === 'state') {
+          this.everIn = true;
           this.events.connected(true);
           this.events.state(msg.you, msg.view);
         }
@@ -149,15 +154,19 @@ export class GuestNet {
     });
     peer.on('error', (e) => {
       if (this.peer !== peer || this.conn?.open) return;
-      this.events.connected(false, e.type === 'peer-unavailable'
-        ? `Can’t find room ${this.code}. Check the code. Still trying…` : undefined);
+      if (e.type === 'peer-unavailable') this.problem = `Can’t find room ${this.code}. Check the code. Still trying…`;
+      this.events.connected(false, this.problem);
     });
   }
 
   private check() {
     if (this.conn?.open) this.conn.send({ t: 'ping' } satisfies ToHost);
     if (Date.now() - this.lastSeen > TIMEOUT_MS) {
-      this.events.connected(false);
+      // The room exists, but no way through to it was found.
+      if (!this.everIn && this.conn && !this.conn.open) {
+        this.problem ??= 'Can’t get through to the host. This network may be blocking it. Join the same Wi-Fi as the host, or switch to mobile data. Still trying…';
+      }
+      this.events.connected(false, this.problem);
       this.open();
     }
   }
