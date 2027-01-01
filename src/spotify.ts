@@ -35,6 +35,7 @@ export async function login(id: string): Promise<void> {
   location.assign('https://accounts.spotify.com/authorize?' + new URLSearchParams({
     client_id: clientId(), response_type: 'code', redirect_uri: redirectUri(), scope: SCOPES, state,
     code_challenge_method: 'S256', code_challenge: base64url(new Uint8Array(hash)),
+    ...(refused && { show_dialog: 'true' }), // Lets you switch to another Spotify account.
   }));
 }
 
@@ -101,6 +102,29 @@ async function api(method: string, path: string, body?: unknown): Promise<any> {
   try { json = JSON.parse(text); } catch { /* player endpoints answer with no JSON */ }
   if (!res.ok) throw new ApiError(res.status, `Spotify: ${json?.error?.message ?? text.slice(0, 200) ?? res.status} (${res.status})`);
   return json;
+}
+
+/** Spotify let this person log in, but won't let them use the app. */
+export class NoAccess extends Error {}
+let refused = false;
+
+/**
+ * Anyone can log in to an app in development mode, but for people who aren't on
+ * its list every call fails with 403. Logs out then, so another app can be used.
+ */
+export async function checkAccess(): Promise<void> {
+  try {
+    await api('GET', '/me');
+  } catch (e) {
+    // Other trouble, such as a bad connection, shows up when the player starts.
+    if (!(e instanceof ApiError) || e.status !== 403) return;
+    logout();
+    refused = true;
+    if (!/not registered|not approved/i.test(e.message)) throw new NoAccess(e.message);
+    throw new NoAccess(ownClientId()
+      ? 'This Spotify account isn’t on your app’s list. Log in with the account that created the app, or add this one under User Management in the dashboard.'
+      : 'This Spotify account isn’t on the Popster owner’s list. Ask to be added, or use your own Spotify app: the steps are below.');
+  }
 }
 
 const normalize = (s: string) =>

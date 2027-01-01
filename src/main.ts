@@ -74,10 +74,10 @@ async function copy(e: Event) {
 const copyable = (id: string, text: string) => html`
   <span class="copy"><code id=${id}>${text}</code><button type="button" class="secondary" @click=${copy} aria-label="Copy ${text}">Copy</button></span>`;
 
-function ownApp(fail: (e: Error) => void) {
+function ownApp(fail: (e: Error) => void, open: boolean) {
   const submit = (e: Event) => { e.preventDefault(); spotify.login(field(e, 'client')).catch(fail); };
   return html`
-    <details id="own" class="panel" ?open=${!spotify.builtInClient || spotify.ownClientId() !== ''}>
+    <details id="own" class="panel" ?open=${open || !spotify.builtInClient || spotify.ownClientId() !== ''}>
       <summary>Not on the owner’s list? Use your own Spotify app</summary>
       <p>It’s free with Spotify Premium and takes a few minutes. You do it once on each device you host from.</p>
       <ol>
@@ -97,8 +97,9 @@ function ownApp(fail: (e: Error) => void) {
     </details>`;
 }
 
-function hostSetup(error = '') {
-  const fail = (e: Error) => hostSetup(e.message);
+function hostSetup(problemFound: string | Error = '') {
+  const error = typeof problemFound === 'string' ? problemFound : problemFound.message;
+  const fail = (e: Error) => hostSetup(e);
   const back = html`<button class="link" @click=${home}>Back</button>`;
 
   if (!spotify.loggedIn()) {
@@ -109,7 +110,7 @@ function hostSetup(error = '') {
           <p>The music plays from this device. You need Spotify Premium, and Popster’s owner has to add your Spotify email first.</p>
           <button>Log in to Spotify</button>
         </form>` : nothing}
-      ${ownApp(fail)}
+      ${ownApp(fail, problemFound instanceof spotify.NoAccess)}
       <button id="demo" class="link" @click=${() => void openRoom(newRoom(newRoomCode(), 'Host', true))}>Try it without music</button>
       ${back}`);
     return;
@@ -140,9 +141,10 @@ async function openRoom(room: ReturnType<typeof newRoom>) {
   music.unlock(); // Must happen before the first await, while the click still counts.
   show(html`${small}<p class="lead">Starting the player…</p>`);
   try {
+    if (!room.demo) await spotify.checkAccess();
     await music.connect();
   } catch (e) {
-    hostSetup((e as Error).message);
+    hostSetup(e as Error);
     return;
   }
   keepAwake();
@@ -271,9 +273,14 @@ async function boot() {
   // Spotify refuses "localhost" as a redirect address, but accepts 127.0.0.1.
   if (location.hostname === 'localhost') { location.hostname = '127.0.0.1'; return; }
   try {
-    if (await spotify.handleRedirect()) { savedRoom() ? home() : hostSetup(); return; }
+    if (await spotify.handleRedirect()) {
+      show(html`${small}<p class="lead">Connecting to Spotify…</p>`);
+      await spotify.checkAccess();
+      savedRoom() ? home() : hostSetup();
+      return;
+    }
   } catch (e) {
-    hostSetup((e as Error).message);
+    hostSetup(e as Error);
     return;
   }
   const code = /^#join=([A-Za-z]{5})$/.exec(location.hash)?.[1];

@@ -59,6 +59,7 @@ async function fakeSpotify(page) {
     const req = r.request();
     if (req.method() === 'OPTIONS') return r.fulfill({ headers: cors });
     const u = new URL(req.url());
+    if (u.pathname === '/v1/me') return r.fulfill({ headers: cors, json: { id: 'x' } });
     if (u.pathname.endsWith('/search')) {
       // The first song is "missing", so the host has to draw another one.
       if (++searches === 1) return r.fulfill({ headers: cors, json: { tracks: { items: [] } } });
@@ -158,8 +159,27 @@ await shot(host, '1b-login');
   await page.click('#login button');
   await page.waitForSelector('#create');
   assert.notEqual(asked[1].get('client_id'), 'a1'.repeat(16));
+
+  // Spotify lets people who aren't on the app's list log in, and then refuses everything.
+  let registered = false;
+  await page.route('https://api.spotify.com/v1/me', (r) => r.request().method() === 'OPTIONS' ? r.fulfill({ headers: cors })
+    : registered ? r.fulfill({ headers: cors, json: { id: 'x' } })
+    : r.fulfill({ status: 403, headers: cors, body: 'User not registered in the Developer Dashboard' }));
+  // Already logged in from before: found out when opening a room.
+  await page.click('#create button:not(.link)');
+  await page.waitForSelector('.error:has-text("isn’t on the Popster owner’s list")');
+  assert.ok(await page.isVisible('[name=client]'), 'the guide is open');
+  await shot(page, '1e-refused');
+  // Logging in again gives the same answer right away, and lets you pick another account.
+  await page.click('#login button');
+  await page.waitForSelector('.error:has-text("isn’t on the Popster owner’s list")');
+  assert.equal(asked.at(-1).get('show_dialog'), 'true');
+  registered = true;
+  await page.fill('[name=client]', 'b2'.repeat(16));
+  await page.click('#own-login button');
+  await page.waitForSelector('#create');
   await other.close();
-  console.log('own Spotify app: guide, copy, login');
+  console.log('own Spotify app: guide, copy, login; refused accounts are sent there');
 }
 await host.click('#login button');
 const code = await openRoom();
