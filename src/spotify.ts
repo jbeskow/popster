@@ -13,7 +13,7 @@ export const clientId = (): string =>
 /** Set when this device uses its own Spotify app instead of the built-in one. */
 export const ownClientId = (): string => localStorage.getItem(CLIENT_KEY) ?? '';
 export const builtInClient = Boolean(import.meta.env.VITE_SPOTIFY_CLIENT_ID);
-export const redirectUri = (): string => location.origin + location.pathname;
+export const redirectUri = (): string => location.origin + location.pathname.replace(/index\.html$/, '');
 export const loggedIn = (): boolean => localStorage.getItem(TOKEN_KEY) !== null;
 export const logout = (): void => localStorage.removeItem(TOKEN_KEY);
 

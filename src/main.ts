@@ -83,9 +83,9 @@ function ownApp(fail: (e: Error) => void, open: boolean) {
       <ol>
         <li>Open the <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Spotify dashboard</a>. Log in with your Premium account and accept the terms.</li>
         <li>Press <b>Create app</b>. Any name and description will do. Spotify allows one app per account, so if you already have one, open its settings instead.</li>
-        <li>Under <b>Redirect URIs</b>, paste this address and press <b>Add</b>. It has to match exactly.
+        <li>Under <b>Redirect URIs</b>, paste this address and press <b>Add</b>. It has to match exactly, including the last slash.
           ${copyable('redirect', spotify.redirectUri())}</li>
-        <li>If you’re asked which APIs you’ll use, tick <b>Web API</b> and <b>Web Playback SDK</b>. Then save.</li>
+        <li>If you’re asked which APIs you’ll use, tick <b>Web API</b> and <b>Web Playback SDK</b>. Then press <b>Save</b> at the bottom, or the address is lost.</li>
         <li>Copy the app’s <b>Client ID</b> and paste it here. Leave the client secret where it is.
           <form id="own-login" @submit=${submit}>
             <label>Client ID <input name="client" value=${spotify.ownClientId()} required pattern="\\s*[0-9a-fA-F]{32}\\s*"
@@ -93,7 +93,8 @@ function ownApp(fail: (e: Error) => void, open: boolean) {
             <button>Log in with my app</button>
           </form></li>
       </ol>
-      <p class="hint">If Spotify says “Invalid redirect URI”, the address in step 3 is missing or wasn’t saved. To let friends host with your app, add them under User Management, up to five.</p>
+      <p class="hint"><b>Does Spotify say “redirect_uri: Not matching configuration”?</b> Then the address in step 3 isn’t saved in your app. Open the app’s settings in the dashboard, press Edit, add the address, save, and log in again here.</p>
+      <p class="hint">To let friends host with your app, add them under User Management, up to five.</p>
     </details>`;
 }
 
